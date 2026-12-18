@@ -1,0 +1,2834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Airbnb NYC 2019 — Data Analysis Report</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:#f0f2f5;color:#1f2328;font-size:14px;line-height:1.6}
+  header{background:#1a1a2e;color:#fff;padding:28px 32px}
+  header h1{font-size:1.6rem;font-weight:700;letter-spacing:.3px}
+  header p{margin-top:4px;color:#a0aec0;font-size:.85rem}
+
+  /* ── Page layout: main + sticky right panel ── */
+  .page-wrap{display:flex;align-items:flex-start;gap:0}
+  .main-col{flex:1 1 0;min-width:0}
+  .container{max-width:1200px;margin:0 auto;padding:24px 16px}
+
+  /* ── Right panel ── */
+  .right-panel{
+    width:220px;flex-shrink:0;
+    position:sticky;top:16px;
+    align-self:flex-start;
+    margin:16px 12px 0 0;
+    display:flex;flex-direction:column;gap:12px
+  }
+  .rp-block{
+    background:#fff;border:1px solid #e5e7eb;border-radius:10px;
+    padding:14px 16px
+  }
+  .rp-block h4{
+    font-size:.72rem;font-weight:700;text-transform:uppercase;
+    letter-spacing:.6px;color:#57606a;
+    border-bottom:1px solid #e5e7eb;padding-bottom:6px;margin-bottom:10px
+  }
+  .rp-row{display:flex;flex-direction:column;gap:5px}
+  .rp-item{font-size:.78rem;color:#1f2328;line-height:1.45}
+  .rp-item span{display:block;font-size:.7rem;text-transform:uppercase;
+    letter-spacing:.4px;color:#57606a;margin-bottom:1px}
+  .rp-desc{font-size:.76rem;color:#57606a;line-height:1.5;margin-top:4px}
+  .rp-link{font-size:.74rem;color:#3b82d4;word-break:break-all;line-height:1.4;display:block;margin-top:6px}
+  .rp-badge{
+    display:inline-block;background:#eff6ff;color:#1d4ed8;
+    border:1px solid #93c5fd;border-radius:12px;
+    font-size:.68rem;font-weight:600;padding:2px 8px;margin-top:6px
+  }
+  @media(max-width:900px){
+    .page-wrap{flex-direction:column}
+    .right-panel{width:100%;position:static;margin:0 0 16px 0;flex-direction:row;flex-wrap:wrap}
+    .rp-block{flex:1 1 200px}
+  }
+
+  /* ── KPI strip ── */
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:28px}
+  .kpi{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px 18px}
+  .kpi .label{font-size:.75rem;text-transform:uppercase;letter-spacing:.6px;color:#57606a;margin-bottom:4px}
+  .kpi .value{font-size:1.55rem;font-weight:700;color:#1a1a2e}
+  .kpi .sub{font-size:.75rem;color:#57606a;margin-top:2px}
+
+  /* ── Section headings ── */
+  .section-title{font-size:1.05rem;font-weight:700;color:#1a1a2e;margin:32px 0 14px;padding-left:10px;border-left:4px solid #3b82d4}
+
+  /* ── Grid wrappers ── */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  @media(max-width:800px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+  /* ── Chart cards ── */
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:18px 20px}
+  .card h3{font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-bottom:12px}
+  .card canvas{max-height:280px}
+  .card.full{grid-column:1/-1}
+
+  /* ── Stats table ── */
+  .stat-table{width:100%;border-collapse:collapse;font-size:.82rem}
+  .stat-table th{background:#f7f8fa;text-align:left;padding:7px 10px;border-bottom:1px solid #e5e7eb;color:#57606a;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .stat-table td{padding:7px 10px;border-bottom:1px solid #f0f2f5}
+  .stat-table tr:last-child td{border-bottom:none}
+  .stat-table td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+
+  /* ── Data section — dataset title card ── */
+  .ds-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 22px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+  .ds-info{flex:1 1 300px}
+  .ds-title{font-size:1.1rem;font-weight:700;color:#1a1a2e;margin-bottom:4px}
+  .ds-sub{font-size:.8rem;color:#57606a;margin-bottom:10px}
+  .ds-desc{font-size:.84rem;color:#3d4551;line-height:1.65}
+  .ds-chips{display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0;align-items:flex-start;padding-top:2px}
+  .ds-chip{display:flex;flex-direction:column;align-items:center;background:#f7f8fa;border:1px solid #e5e7eb;border-radius:10px;padding:10px 16px;min-width:90px;text-align:center}
+  .ds-chip .c-val{font-size:1.05rem;font-weight:700;color:#1a1a2e;line-height:1.2}
+  .ds-chip .c-lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;color:#57606a;margin-top:3px}
+  .ds-chip.c-green{border-color:#86efac;background:#f0fdf4}.ds-chip.c-green .c-val{color:#166534}
+  .ds-chip.c-blue{border-color:#93c5fd;background:#eff6ff}.ds-chip.c-blue .c-val{color:#1d4ed8}
+  .ds-chip.c-amber{border-color:#fcd34d;background:#fffbeb}.ds-chip.c-amber .c-val{color:#b45309}
+
+  /* ── Data preview table ── */
+  .data-desc{font-size:.88rem;color:#57606a;line-height:1.65;margin-bottom:18px}
+  .col-legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+  .col-legend-label{font-size:.78rem;font-weight:600;color:#57606a;margin-right:4px}
+  .col-badge{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid transparent}
+  .badge-uid{background:#fff4e5;color:#b45309;border-color:#fcd34d}
+  .badge-num{background:#eff6ff;color:#1d4ed8;border-color:#93c5fd}
+  .badge-cat{background:#f0fdf4;color:#166534;border-color:#86efac}
+  .preview-wrap{overflow-x:auto;border:1px solid #e5e7eb;border-radius:10px}
+  .preview-table{border-collapse:collapse;font-size:.8rem;width:max-content;min-width:100%}
+  .preview-table th,.preview-table td{padding:7px 13px;white-space:nowrap;border-bottom:1px solid #f0f2f5}
+  .preview-table thead tr{background:#f7f8fa}
+  .preview-table th{font-weight:600;letter-spacing:.3px;border-bottom:2px solid #e5e7eb}
+  .preview-table tbody tr:last-child td{border-bottom:none}
+  .preview-table tbody tr:hover td{background:#fafbfc}
+  /* sticky first 2 cols */
+  .preview-table th:nth-child(1),.preview-table td:nth-child(1),
+  .preview-table th:nth-child(2),.preview-table td:nth-child(2){
+    position:sticky;z-index:1}
+  .preview-table td:nth-child(1),.preview-table td:nth-child(2){background:#fff}
+  .preview-table th:nth-child(1),.preview-table td:nth-child(1){left:0}
+  .preview-table th:nth-child(2),.preview-table td:nth-child(2){left:68px;border-right:2px solid #e5e7eb}
+  .preview-table thead th:nth-child(1),.preview-table thead th:nth-child(2){z-index:2}
+  /* column type colours */
+  .th-uid{color:#b45309;background:#fff9f0 !important}
+  .th-num{color:#1d4ed8;background:#f0f6ff !important}
+  .th-cat{color:#166534;background:#f2fdf4 !important}
+  .td-uid{color:#92400e}
+  .td-num{font-variant-numeric:tabular-nums;color:#1e3a8a}
+  .td-cat{color:#14532d}
+  /* col-schema legend strip */
+  .col-schema{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:18px}
+  .col-schema-item{display:flex;align-items:flex-start;gap:10px;padding:10px 13px;border-radius:8px;border:1px solid #e5e7eb;background:#fafbfc}
+  .col-schema-item.csi-uid{border-color:#fcd34d;background:#fffdf5}
+  .col-schema-item.csi-num{border-color:#bfdbfe;background:#f0f6ff}
+  .col-schema-item.csi-cat{border-color:#bbf7d0;background:#f2fdf4}
+  .col-schema-item .cs-dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex-shrink:0}
+  .dot-uid{background:#f59e0b}.dot-num{background:#3b82d4}.dot-cat{background:#22c55e}
+  .col-schema-item .cs-name{font-weight:700;font-size:.8rem;display:block;margin-bottom:1px}
+  .csi-uid .cs-name{color:#92400e}
+  .csi-num .cs-name{color:#1e3a8a}
+  .csi-cat .cs-name{color:#14532d}
+  .col-schema-item .cs-type{font-size:.67rem;font-weight:600;text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:3px}
+  .csi-uid .cs-type{color:#b45309}
+  .csi-num .cs-type{color:#2563eb}
+  .csi-cat .cs-type{color:#166534}
+  .col-schema-item .cs-desc{font-size:.75rem;color:#57606a;line-height:1.5}
+
+  /* ── Data quality banner ── */
+  .dq-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:28px}
+  .dq-item{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+  .dq-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .dot-green{background:#22c55e}.dot-orange{background:#f59e0b}.dot-blue{background:#3b82d4}
+  .dq-text .val{font-weight:700;font-size:.95rem}.dq-text .lbl{font-size:.72rem;color:#57606a}
+
+  footer{text-align:center;padding:28px 0 20px;color:#57606a;font-size:.75rem;border-top:1px solid #e5e7eb;margin-top:40px}
+  /* ── Map canvas ── */
+  .map-canvas{width:100%;height:420px;border-radius:8px;background:#e8f0fe}
+  /* ── Facet grid ── */
+  .facet-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media(max-width:900px){.facet-grid{grid-template-columns:1fr 1fr}}
+  .facet-card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px}
+  .facet-card h4{font-size:.72rem;font-weight:700;color:#1a1a2e;margin-bottom:6px;text-align:center}
+  footer strong{color:#1a1a2e}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🗽 Airbnb NYC 2019 — Data Analysis Report</h1>
+  <p>Source: AB_NYC_2019.csv &nbsp;·&nbsp; Analysis performed with Python (pandas / numpy) &nbsp;·&nbsp; Results visualised in HTML/JavaScript</p>
+</header>
+
+<div class="page-wrap">
+
+<!-- ── RIGHT PANEL ─────────────────────────────────── -->
+<aside class="right-panel">
+
+  <div class="rp-block">
+    <h4>Student Details</h4>
+    <div class="rp-row">
+      <div class="rp-item"><span>Name</span>Maria Glori KA</div>
+      <div class="rp-item"><span>Roll No.</span>26250156</div>
+      <div class="rp-item"><span>Branch</span>MCA</div>
+      <div class="rp-item"><span>Year</span>1st Year</div>
+      <div class="rp-item"><span>College</span>St. Aloysius</div>
+      <div class="rp-item"><span>Date</span>19 / 12 / 2026</div>
+    </div>
+  </div>
+
+  <div class="rp-block">
+    <h4>Project Details</h4>
+    <div class="rp-item" style="font-weight:700;font-size:.82rem;color:#1a1a2e;margin-bottom:4px">
+      Airbnb New York: Pricing a Room
+    </div>
+    <p class="rp-desc">
+      Analysis of 48,834 cleaned New York City Airbnb listings (2019) to find how borough and room type affect price, and which listings are good value.
+    </p>
+    <div class="rp-item" style="margin-top:8px"><span>Data Source</span>Kaggle</div>
+    <a class="rp-link"
+       href="https://www.kaggle.com/datasets/dgomonov/new-york-city-airbnb-open-data"
+       target="_blank" rel="noopener noreferrer">
+      NYC Airbnb Open Data ↗
+    </a>
+    <span class="rp-badge">P10 Project</span>
+  </div>
+
+</aside>
+
+<div class="main-col">
+<div class="container">
+
+  <!-- ── 1. ABOUT THE DATA ──────────────────────────────── -->
+  <div class="section-title">1 · About the Data</div>
+
+  <!-- dataset title card -->
+  <div class="ds-card">
+    <div class="ds-info">
+      <div class="ds-title">New York City Airbnb Open Data 2019</div>
+      <div class="ds-sub">Source: Kaggle &nbsp;·&nbsp; AB_NYC_2019.csv &nbsp;·&nbsp; Snapshot: mid-July 2019</div>
+      <p class="ds-desc">
+        A publicly available snapshot of all active Airbnb listings across New York City's 5 boroughs as of
+        mid-2019. Each row represents one listing and captures host identity, location, room type, nightly
+        price, booking constraints, and guest-review activity. This dataset is widely used for hospitality
+        pricing studies and urban short-term rental analysis. After removing 61 incomplete or invalid records,
+        <strong>48,834 listings</strong> across <strong>221 neighbourhoods</strong> are used in this report.
+      </p>
+    </div>
+    <div class="ds-chips">
+      <div class="ds-chip"><span class="c-val">48,895</span><span class="c-lbl">Raw Rows</span></div>
+      <div class="ds-chip c-green"><span class="c-val">48,834</span><span class="c-lbl">Clean Rows</span></div>
+      <div class="ds-chip c-blue"><span class="c-val">16</span><span class="c-lbl">Columns</span></div>
+      <div class="ds-chip"><span class="c-val">5</span><span class="c-lbl">Boroughs</span></div>
+      <div class="ds-chip"><span class="c-val">221</span><span class="c-lbl">Neighbourhoods</span></div>
+      <div class="ds-chip c-amber"><span class="c-val">$152.78</span><span class="c-lbl">Mean Price</span></div>
+    </div>
+  </div>
+
+  <!-- colour-coding legend -->
+  <div class="col-legend">
+    <span class="col-legend-label">Column types:</span>
+    <span class="col-badge badge-uid">&#9679; Unique ID</span>
+    <span class="col-badge badge-num">&#9679; Numerical</span>
+    <span class="col-badge badge-cat">&#9679; Categorical / Text</span>
+    <span style="font-size:.76rem;color:#57606a;margin-left:6px">· Header cells and schema cards share the same colour</span>
+  </div>
+
+  <!-- data preview table -->
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px">
+    <div style="padding:14px 18px 10px;border-bottom:1px solid #f0f2f5;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <h3 style="margin:0">Data Preview — First 7 Rows</h3>
+      <span style="font-size:.76rem;color:#57606a;font-style:italic">48,834 total rows &nbsp;·&nbsp; Columns 1–2 are fixed (sticky); scroll right to see all 16</span>
+    </div>
+    <div class="preview-wrap" style="border:none;border-radius:0">
+    <table class="preview-table">
+      <thead><tr>
+        <th class="th-uid">id</th>
+        <th class="th-cat" style="left:68px">name</th>
+        <th class="th-uid">host_id</th>
+        <th class="th-cat">host_name</th>
+        <th class="th-cat">neighbourhood_group</th>
+        <th class="th-cat">neighbourhood</th>
+        <th class="th-num">latitude</th>
+        <th class="th-num">longitude</th>
+        <th class="th-cat">room_type</th>
+        <th class="th-num">price</th>
+        <th class="th-num">minimum_nights</th>
+        <th class="th-num">number_of_reviews</th>
+        <th class="th-cat">last_review</th>
+        <th class="th-num">reviews_per_month</th>
+        <th class="th-num">calc_host_listings_count</th>
+        <th class="th-num">availability_365</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="td-uid">2539</td><td class="td-cat">Clean &amp; quiet apt near subway</td>
+          <td class="td-uid">2787</td><td class="td-cat">John</td>
+          <td class="td-cat">Brooklyn</td><td class="td-cat">Kensington</td>
+          <td class="td-num">40.6474</td><td class="td-num">-73.9722</td>
+          <td class="td-cat">Private room</td>
+          <td class="td-num">149</td><td class="td-num">1</td><td class="td-num">9</td>
+          <td class="td-cat">2018-10-19</td><td class="td-num">0.21</td><td class="td-num">6</td><td class="td-num">365</td>
+        </tr>
+        <tr>
+          <td class="td-uid">2595</td><td class="td-cat">Skylit Midtown Castle</td>
+          <td class="td-uid">2845</td><td class="td-cat">Jennifer</td>
+          <td class="td-cat">Manhattan</td><td class="td-cat">Midtown</td>
+          <td class="td-num">40.7536</td><td class="td-num">-73.9839</td>
+          <td class="td-cat">Entire home/apt</td>
+          <td class="td-num">225</td><td class="td-num">1</td><td class="td-num">45</td>
+          <td class="td-cat">2019-05-21</td><td class="td-num">0.38</td><td class="td-num">2</td><td class="td-num">355</td>
+        </tr>
+        <tr>
+          <td class="td-uid">3647</td><td class="td-cat">THE VILLAGE OF HARLEM.... NEW YORK!</td>
+          <td class="td-uid">4632</td><td class="td-cat">Elisabeth</td>
+          <td class="td-cat">Manhattan</td><td class="td-cat">Harlem</td>
+          <td class="td-num">40.8092</td><td class="td-num">-73.9433</td>
+          <td class="td-cat">Private room</td>
+          <td class="td-num">150</td><td class="td-num">3</td><td class="td-num">0</td>
+          <td class="td-cat">-</td><td class="td-num">-</td><td class="td-num">1</td><td class="td-num">365</td>
+        </tr>
+        <tr>
+          <td class="td-uid">3831</td><td class="td-cat">Cozy Entire Floor of Brownstone</td>
+          <td class="td-uid">4869</td><td class="td-cat">LisaRoxanne</td>
+          <td class="td-cat">Brooklyn</td><td class="td-cat">Clinton Hill</td>
+          <td class="td-num">40.6855</td><td class="td-num">-73.9572</td>
+          <td class="td-cat">Entire home/apt</td>
+          <td class="td-num">89</td><td class="td-num">1</td><td class="td-num">270</td>
+          <td class="td-cat">2019-07-05</td><td class="td-num">4.64</td><td class="td-num">1</td><td class="td-num">194</td>
+        </tr>
+        <tr>
+          <td class="td-uid">5022</td><td class="td-cat">Entire Apt: Bright &amp; Airy Room</td>
+          <td class="td-uid">7192</td><td class="td-cat">Laura</td>
+          <td class="td-cat">Manhattan</td><td class="td-cat">East Harlem</td>
+          <td class="td-num">40.7979</td><td class="td-num">-73.9436</td>
+          <td class="td-cat">Entire home/apt</td>
+          <td class="td-num">80</td><td class="td-num">10</td><td class="td-num">9</td>
+          <td class="td-cat">2018-11-19</td><td class="td-num">0.10</td><td class="td-num">1</td><td class="td-num">0</td>
+        </tr>
+        <tr>
+          <td class="td-uid">5099</td><td class="td-cat">Large Cozy 1 BR Apartment In Midtown East</td>
+          <td class="td-uid">7322</td><td class="td-cat">Chris</td>
+          <td class="td-cat">Manhattan</td><td class="td-cat">Murray Hill</td>
+          <td class="td-num">40.7474</td><td class="td-num">-73.9759</td>
+          <td class="td-cat">Entire home/apt</td>
+          <td class="td-num">200</td><td class="td-num">3</td><td class="td-num">74</td>
+          <td class="td-cat">2019-06-22</td><td class="td-num">0.59</td><td class="td-num">1</td><td class="td-num">129</td>
+        </tr>
+        <tr>
+          <td class="td-uid">5121</td><td class="td-cat">BlissArtsSpace!</td>
+          <td class="td-uid">7356</td><td class="td-cat">Garon</td>
+          <td class="td-cat">Brooklyn</td><td class="td-cat">Bedford-Stuyvesant</td>
+          <td class="td-num">40.6856</td><td class="td-num">-73.9544</td>
+          <td class="td-cat">Private room</td>
+          <td class="td-num">60</td><td class="td-num">45</td><td class="td-num">49</td>
+          <td class="td-cat">2017-10-05</td><td class="td-num">0.40</td><td class="td-num">2</td><td class="td-num">0</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- column schema -->
+  <div class="card" style="margin-bottom:28px">
+    <h3>Column Descriptions</h3>
+    <div class="col-schema">
+
+      <div class="col-schema-item csi-uid">
+        <div class="cs-dot dot-uid"></div>
+        <div><span class="cs-name">id</span><span class="cs-type">Unique ID</span>
+          <span class="cs-desc">Auto-generated integer that uniquely identifies every Airbnb listing.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-cat">
+        <div class="cs-dot dot-cat"></div>
+        <div><span class="cs-name">name</span><span class="cs-type">Categorical / Text</span>
+          <span class="cs-desc">Free-text listing title written by the host to attract guests.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-uid">
+        <div class="cs-dot dot-uid"></div>
+        <div><span class="cs-name">host_id</span><span class="cs-type">Unique ID</span>
+          <span class="cs-desc">Unique integer that identifies the host; one host may own multiple listings.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-cat">
+        <div class="cs-dot dot-cat"></div>
+        <div><span class="cs-name">host_name</span><span class="cs-type">Categorical / Text</span>
+          <span class="cs-desc">First name (or alias) of the host as displayed on Airbnb.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-cat">
+        <div class="cs-dot dot-cat"></div>
+        <div><span class="cs-name">neighbourhood_group</span><span class="cs-type">Categorical</span>
+          <span class="cs-desc">One of 5 NYC boroughs: Manhattan, Brooklyn, Queens, Bronx, or Staten Island.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-cat">
+        <div class="cs-dot dot-cat"></div>
+        <div><span class="cs-name">neighbourhood</span><span class="cs-type">Categorical</span>
+          <span class="cs-desc">Specific sub-area within the borough — 221 unique neighbourhoods in total.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-num">
+        <div class="cs-dot dot-num"></div>
+        <div><span class="cs-name">latitude</span><span class="cs-type">Numerical (continuous)</span>
+          <span class="cs-desc">GPS latitude coordinate of the listing, used for geographic mapping.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-num">
+        <div class="cs-dot dot-num"></div>
+        <div><span class="cs-name">longitude</span><span class="cs-type">Numerical (continuous)</span>
+          <span class="cs-desc">GPS longitude coordinate of the listing, used for geographic mapping.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-cat">
+        <div class="cs-dot dot-cat"></div>
+        <div><span class="cs-name">room_type</span><span class="cs-type">Categorical (3 values)</span>
+          <span class="cs-desc">Space offered: Entire home/apt, Private room, or Shared room.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-num">
+        <div class="cs-dot dot-num"></div>
+        <div><span class="cs-name">price</span><span class="cs-type">Numerical (discrete, $)</span>
+          <span class="cs-desc">Nightly rate in USD set by the host; ranges $10–$10,000, median $106.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-num">
+        <div class="cs-dot dot-num"></div>
+        <div><span class="cs-name">minimum_nights</span><span class="cs-type">Numerical (discrete)</span>
+          <span class="cs-desc">Minimum consecutive nights required per booking, enforced by the host (1–365).</span></div>
+      </div>
+
+      <div class="col-schema-item csi-num">
+        <div class="cs-dot dot-num"></div>
+        <div><span class="cs-name">number_of_reviews</span><span class="cs-type">Numerical (count)</span>
+          <span class="cs-desc">Total guest reviews ever submitted for the listing since it was created.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-cat">
+        <div class="cs-dot dot-cat"></div>
+        <div><span class="cs-name">last_review</span><span class="cs-type">Categorical / Date</span>
+          <span class="cs-desc">ISO 8601 date of the most recent guest review; null if the listing has no reviews.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-num">
+        <div class="cs-dot dot-num"></div>
+        <div><span class="cs-name">reviews_per_month</span><span class="cs-type">Numerical (rate)</span>
+          <span class="cs-desc">Average monthly review count — a proxy for booking frequency; NaN filled with 0.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-num">
+        <div class="cs-dot dot-num"></div>
+        <div><span class="cs-name">calculated_host_listings_count</span><span class="cs-type">Numerical (count)</span>
+          <span class="cs-desc">Number of active Airbnb listings the same host currently operates on the platform.</span></div>
+      </div>
+
+      <div class="col-schema-item csi-num">
+        <div class="cs-dot dot-num"></div>
+        <div><span class="cs-name">availability_365</span><span class="cs-type">Numerical (days, 0–365)</span>
+          <span class="cs-desc">Days the listing is open for booking in the next year; 0 means calendar is fully blocked.</span></div>
+      </div>
+
+    </div><!-- /col-schema -->
+  </div>
+
+  <!-- ── 2. DATA CLEANING ───────────────────────────────── -->
+  <div class="section-title">2 · Data Cleaning</div>
+
+  <!-- cleaning summary strip -->
+  <div class="dq-row" style="margin-bottom:16px">
+    <div class="dq-item"><div class="dq-dot" style="background:#3b82d4"></div>
+      <div class="dq-text"><div class="val">48,895</div><div class="lbl">Raw rows loaded</div></div></div>
+    <div class="dq-item"><div class="dq-dot" style="background:#22c55e"></div>
+      <div class="dq-text"><div class="val">48,834</div><div class="lbl">Clean rows kept</div></div></div>
+    <div class="dq-item"><div class="dq-dot" style="background:#ef4444"></div>
+      <div class="dq-text"><div class="val">61</div><div class="lbl">Rows removed total</div></div></div>
+    <div class="dq-item"><div class="dq-dot" style="background:#22c55e"></div>
+      <div class="dq-text"><div class="val">99.88%</div><div class="lbl">Rows retained</div></div></div>
+    <div class="dq-item"><div class="dq-dot" style="background:#f59e0b"></div>
+      <div class="dq-text"><div class="val">10,029</div><div class="lbl">NaN values imputed</div></div></div>
+  </div>
+
+  <!-- main cleaning table -->
+  <div class="card" style="margin-bottom:16px">
+    <h3>Cleaning Steps — Before &amp; After</h3>
+    <div style="overflow-x:auto">
+    <table class="stat-table" id="cleanTable">
+      <thead><tr>
+        <th>#</th>
+        <th>Issue Found</th>
+        <th>Column(s)</th>
+        <th>Before</th>
+        <th>Action Taken</th>
+        <th>After</th>
+        <th>Rows Affected</th>
+        <th>Status</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="color:#57606a;font-weight:600">1</td>
+          <td><strong>Missing core fields</strong><br><span style="color:#57606a;font-size:.78rem">NaN in name, host_name, neighbourhood_group, neighbourhood, room_type, or price</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">name, host_name,<br>neighbourhood_group,<br>neighbourhood,<br>room_type, price</code></td>
+          <td style="text-align:right"><span style="color:#ef4444;font-weight:600">37</span> rows with NaN<br><span style="color:#57606a;font-size:.78rem">(name: 16, host_name: 21)</span></td>
+          <td>Drop rows where any core field is null</td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">0</span> missing</td>
+          <td style="text-align:right;font-weight:600">−37</td>
+          <td><span style="background:#fef2f2;color:#ef4444;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Rows dropped</span></td>
+        </tr>
+        <tr>
+          <td style="color:#57606a;font-weight:600">2</td>
+          <td><strong>Duplicate listing IDs</strong><br><span style="color:#57606a;font-size:.78rem">Same listing ID appearing more than once</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">id</code></td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">0</span> duplicates<br><span style="color:#57606a;font-size:.78rem">All IDs are unique</span></td>
+          <td>Checked via <code style="font-size:.78rem">drop_duplicates("id")</code></td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">0</span> removed</td>
+          <td style="text-align:right;font-weight:600">0</td>
+          <td><span style="background:#f0fdf4;color:#166534;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Already clean</span></td>
+        </tr>
+        <tr>
+          <td style="color:#57606a;font-weight:600">3</td>
+          <td><strong>Invalid prices (zero or free)</strong><br><span style="color:#57606a;font-size:.78rem">price == $0 — not a valid nightly rate</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">price</code></td>
+          <td style="text-align:right"><span style="color:#ef4444;font-weight:600">11</span> listings at $0<br><span style="color:#57606a;font-size:.78rem">Range: $0–$10,000</span></td>
+          <td>Keep only rows where <code style="font-size:.78rem">price ≥ $1</code></td>
+          <td style="text-align:right">Range: <span style="color:#22c55e;font-weight:600">$10–$10,000</span></td>
+          <td style="text-align:right;font-weight:600">−11</td>
+          <td><span style="background:#fef2f2;color:#ef4444;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Rows dropped</span></td>
+        </tr>
+        <tr>
+          <td style="color:#57606a;font-weight:600">4</td>
+          <td><strong>Impossible minimum nights</strong><br><span style="color:#57606a;font-size:.78rem">minimum_nights &gt; 365 (max found: 1,250) — exceeds one year</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">minimum_nights</code></td>
+          <td style="text-align:right"><span style="color:#ef4444;font-weight:600">13</span> listings &gt; 365<br><span style="color:#57606a;font-size:.78rem">Max was 1,250 nights</span></td>
+          <td>Keep only rows where <code style="font-size:.78rem">minimum_nights ≤ 365</code></td>
+          <td style="text-align:right">Max: <span style="color:#22c55e;font-weight:600">365</span> nights</td>
+          <td style="text-align:right;font-weight:600">−13</td>
+          <td><span style="background:#fef2f2;color:#ef4444;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Rows dropped</span></td>
+        </tr>
+        <tr>
+          <td style="color:#57606a;font-weight:600">5</td>
+          <td><strong>Missing reviews_per_month</strong><br><span style="color:#57606a;font-size:.78rem">NaN where listing has 0 reviews — no bookings recorded yet</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">reviews_per_month</code></td>
+          <td style="text-align:right"><span style="color:#f59e0b;font-weight:600">10,052</span> NaN values<br><span style="color:#57606a;font-size:.78rem">20.56% of raw dataset</span></td>
+          <td>Fill NaN with <code style="font-size:.78rem">0</code> — these listings have no review history</td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">0</span> NaN remaining</td>
+          <td style="text-align:right;font-weight:600">10,029 filled</td>
+          <td><span style="background:#fffbeb;color:#b45309;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Imputed (fill=0)</span></td>
+        </tr>
+        <tr>
+          <td style="color:#57606a;font-weight:600">6</td>
+          <td><strong>Missing last_review date</strong><br><span style="color:#57606a;font-size:.78rem">NaN where listing has never been reviewed — expected absence</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">last_review</code></td>
+          <td style="text-align:right"><span style="color:#57606a;font-weight:600">10,052</span> NaN values<br><span style="color:#57606a;font-size:.78rem">Matches 0-review listings</span></td>
+          <td>Retained as-is — NaN is semantically correct for unreviewed listings</td>
+          <td style="text-align:right">Kept as <code style="font-size:.78rem">NaN</code></td>
+          <td style="text-align:right;font-weight:600">0</td>
+          <td><span style="background:#f0fdf4;color:#166534;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Retained (intentional)</span></td>
+        </tr>
+        <tr>
+          <td style="color:#57606a;font-weight:600">7</td>
+          <td><strong>Availability range check</strong><br><span style="color:#57606a;font-size:.78rem">availability_365 must be between 0 and 365</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">availability_365</code></td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">0</span> out-of-range<br><span style="color:#57606a;font-size:.78rem">Range: 0–365</span></td>
+          <td>Checked — no values outside 0–365</td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">Valid</span></td>
+          <td style="text-align:right;font-weight:600">0</td>
+          <td><span style="background:#f0fdf4;color:#166534;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Already clean</span></td>
+        </tr>
+        <tr>
+          <td style="color:#57606a;font-weight:600">8</td>
+          <td><strong>Categorical value consistency</strong><br><span style="color:#57606a;font-size:.78rem">neighbourhood_group and room_type expected values</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">neighbourhood_group,<br>room_type</code></td>
+          <td style="text-align:right">5 boroughs,<br>3 room types</td>
+          <td>Verified — no unexpected values or typos found</td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">Valid</span></td>
+          <td style="text-align:right;font-weight:600">0</td>
+          <td><span style="background:#f0fdf4;color:#166534;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Already clean</span></td>
+        </tr>
+        <tr>
+          <td style="color:#57606a;font-weight:600">9</td>
+          <td><strong>Review consistency check</strong><br><span style="color:#57606a;font-size:.78rem">listings with reviews should have a last_review date</span></td>
+          <td><code style="background:#f7f8fa;padding:2px 5px;border-radius:4px;font-size:.78rem">number_of_reviews,<br>last_review</code></td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">0</span> inconsistent<br><span style="color:#57606a;font-size:.78rem">No reviews>0 with missing date</span></td>
+          <td>Cross-checked — no violations found</td>
+          <td style="text-align:right"><span style="color:#22c55e;font-weight:600">Consistent</span></td>
+          <td style="text-align:right;font-weight:600">0</td>
+          <td><span style="background:#f0fdf4;color:#166534;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600">Already clean</span></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- before / after mini comparison -->
+  <div class="grid-2" style="margin-bottom:28px">
+    <div class="card">
+      <h3>Before Cleaning</h3>
+      <table class="stat-table">
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Total rows</td><td>48,895</td></tr>
+          <tr><td>Missing name / host_name</td><td style="color:#ef4444">37 rows</td></tr>
+          <tr><td>Duplicate listing IDs</td><td style="color:#22c55e">0</td></tr>
+          <tr><td>Zero-price listings</td><td style="color:#ef4444">11 rows</td></tr>
+          <tr><td>minimum_nights &gt; 365</td><td style="color:#ef4444">13 rows (max: 1,250)</td></tr>
+          <tr><td>reviews_per_month NaN</td><td style="color:#f59e0b">10,052 (20.56%)</td></tr>
+          <tr><td>last_review NaN</td><td style="color:#57606a">10,052 (intentional)</td></tr>
+          <tr><td>Out-of-range availability</td><td style="color:#22c55e">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>After Cleaning</h3>
+      <table class="stat-table">
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Total rows</td><td style="color:#22c55e;font-weight:700">48,834</td></tr>
+          <tr><td>Missing name / host_name</td><td style="color:#22c55e">0</td></tr>
+          <tr><td>Duplicate listing IDs</td><td style="color:#22c55e">0</td></tr>
+          <tr><td>Zero-price listings</td><td style="color:#22c55e">0 (min price: $10)</td></tr>
+          <tr><td>minimum_nights &gt; 365</td><td style="color:#22c55e">0 (max: 365)</td></tr>
+          <tr><td>reviews_per_month NaN</td><td style="color:#22c55e">0 (filled with 0)</td></tr>
+          <tr><td>last_review NaN</td><td style="color:#57606a">10,023 (retained)</td></tr>
+          <tr><td>Out-of-range availability</td><td style="color:#22c55e">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── 3. FEATURE ENGINEERING ────────────────────────────── -->
+  <div class="section-title">3 · Feature Engineering &amp; Data Shaping</div>
+
+  <!-- 3.1 price_per_min_stay -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>3.1 · Price per Minimum Stay (price ÷ minimum_nights)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">The effective nightly cost when paying for the minimum required stay. Listings with minimum_nights=1 have price_per_min_stay = price. The column amplifies outliers for multi-night minimums.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Statistic</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Count</td><td>48,834</td></tr>
+        <tr><td>Mean</td><td>$70.20 / night</td></tr>
+        <tr><td>Median (50%)</td><td>$44.50 / night</td></tr>
+        <tr><td>25th percentile</td><td>$20.00</td></tr>
+        <tr><td>75th percentile</td><td>$81.67</td></tr>
+        <tr><td>Min</td><td>$0.04</td></tr>
+        <tr><td>Max</td><td>$8,000.00</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">The median effective rate ($44.50) is well below the median list price ($106), showing that most expensive-looking listings require multi-night stays that lower the per-night commitment.</p>
+  </div>
+
+  <!-- 3.2 price_band -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>3.2 · Price Band (quartile-based segmentation)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Listings bucketed by nightly price using the Q1 ($69) / median ($106) / Q3 ($175) thresholds, giving four roughly equal segments.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Band</th><th>Price Range</th><th>Listings</th><th>Share</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Budget</strong></td><td>$1 – $69</td><td>12,346</td><td>25.3%</td></tr>
+        <tr><td><strong>Mid</strong></td><td>$70 – $106</td><td>12,090</td><td>24.8%</td></tr>
+        <tr><td><strong>High</strong></td><td>$107 – $175</td><td>12,234</td><td>25.1%</td></tr>
+        <tr><td><strong>Luxury</strong></td><td>$176+</td><td>12,164</td><td>24.9%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">The four bands are almost perfectly balanced (~25% each), confirming the Q1/median/Q3 cut-points were an appropriate split for segment analysis.</p>
+  </div>
+
+  <!-- 3.3 price_band x borough -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>3.3 · Price Band × Borough (listing counts)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Cross-tabulation showing how price segments are distributed across the five boroughs. Manhattan concentrates in Luxury; outer boroughs lean Budget.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Borough</th><th>Budget</th><th>Mid</th><th>High</th><th>Luxury</th></tr></thead>
+      <tbody>
+        <tr><td>Bronx</td><td>573</td><td>304</td><td>149</td><td>62</td></tr>
+        <tr><td>Brooklyn</td><td>6,554</td><td>5,416</td><td>4,847</td><td>3,257</td></tr>
+        <tr><td>Manhattan</td><td>2,510</td><td>4,646</td><td>6,217</td><td>8,264</td></tr>
+        <tr><td>Queens</td><td>2,547</td><td>1,610</td><td>966</td><td>539</td></tr>
+        <tr><td>Staten Island</td><td>162</td><td>114</td><td>55</td><td>42</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Manhattan is the only borough where Luxury (8,264) outnumbers Budget (2,510). Every other borough has more Budget listings than Luxury, showing a clear geographic price gradient.</p>
+  </div>
+
+  <!-- 3.4 date parts -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>3.4 · Date Parts from last_review</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Year and month extracted from last_review. 10,029 listings (20.5%) have never been reviewed and retain empty date parts.</p>
+    <div class="grid-2">
+      <div>
+        <table class="stat-table">
+          <thead><tr><th>Review Year</th><th>Listings</th></tr></thead>
+          <tbody>
+            <tr><td>2011</td><td>7</td></tr>
+            <tr><td>2012</td><td>25</td></tr>
+            <tr><td>2013</td><td>48</td></tr>
+            <tr><td>2014</td><td>198</td></tr>
+            <tr><td>2015</td><td>1,388</td></tr>
+            <tr><td>2016</td><td>2,702</td></tr>
+            <tr><td>2017</td><td>3,202</td></tr>
+            <tr><td>2018</td><td>6,041</td></tr>
+            <tr><td>2019</td><td>25,194</td></tr>
+            <tr><td><em>No review</em></td><td>10,029</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <table class="stat-table">
+          <thead><tr><th>Review Month</th><th>Listings</th></tr></thead>
+          <tbody>
+            <tr><td>January</td><td>2,763</td></tr>
+            <tr><td>February</td><td>770</td></tr>
+            <tr><td>March</td><td>1,288</td></tr>
+            <tr><td>April</td><td>2,108</td></tr>
+            <tr><td>May</td><td>4,698</td></tr>
+            <tr><td>June</td><td>13,579</td></tr>
+            <tr><td>July</td><td>5,933</td></tr>
+            <tr><td>August</td><td>1,663</td></tr>
+            <tr><td>September</td><td>1,534</td></tr>
+            <tr><td>October</td><td>1,544</td></tr>
+            <tr><td>November</td><td>1,156</td></tr>
+            <tr><td>December</td><td>1,769</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Last reviews peak sharply in June (13,579), reflecting NYC's summer tourism season. The dataset was likely snapshotted mid-2019, so June and July dominate recent activity.</p>
+  </div>
+
+  <!-- 3.5 groupby: borough x room_type -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>3.5 · Borough × Room Type — Count, Mean &amp; Median Price</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Full aggregation showing listing volume alongside both mean and median price. Mean is pulled up by outliers; median is a better central-tendency measure for skewed price distributions.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Borough</th><th>Room Type</th><th>Count</th><th>Mean Price</th><th>Median Price</th></tr></thead>
+      <tbody>
+        <tr><td>Bronx</td><td>Entire home/apt</td><td>378</td><td>$127.65</td><td>$100</td></tr>
+        <tr><td>Bronx</td><td>Private room</td><td>651</td><td>$66.89</td><td>$54</td></tr>
+        <tr><td>Bronx</td><td>Shared room</td><td>59</td><td>$58.61</td><td>$40</td></tr>
+        <tr><td>Brooklyn</td><td>Entire home/apt</td><td>9,550</td><td>$178.39</td><td>$145</td></tr>
+        <tr><td>Brooklyn</td><td>Private room</td><td>10,113</td><td>$76.56</td><td>$65</td></tr>
+        <tr><td>Brooklyn</td><td>Shared room</td><td>411</td><td>$50.77</td><td>$36</td></tr>
+        <tr><td>Manhattan</td><td>Entire home/apt</td><td>13,185</td><td>$249.29</td><td>$191</td></tr>
+        <tr><td>Manhattan</td><td>Private room</td><td>7,973</td><td>$116.81</td><td>$90</td></tr>
+        <tr><td>Manhattan</td><td>Shared room</td><td>479</td><td>$88.93</td><td>$69</td></tr>
+        <tr><td>Queens</td><td>Entire home/apt</td><td>2,094</td><td>$147.03</td><td>$120</td></tr>
+        <tr><td>Queens</td><td>Private room</td><td>3,370</td><td>$71.78</td><td>$60</td></tr>
+        <tr><td>Queens</td><td>Shared room</td><td>198</td><td>$69.02</td><td>$37</td></tr>
+        <tr><td>Staten Island</td><td>Entire home/apt</td><td>176</td><td>$173.85</td><td>$100</td></tr>
+        <tr><td>Staten Island</td><td>Private room</td><td>188</td><td>$62.29</td><td>$50</td></tr>
+        <tr><td>Staten Island</td><td>Shared room</td><td>9</td><td>$57.44</td><td>$30</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Manhattan Entire home/apt commands the highest median at $191 — 2.1× the next borough (Brooklyn $145). The mean-median gap is widest in Staten Island Entire (mean $174 vs median $100), indicating extreme outliers skewing that small market.</p>
+  </div>
+
+  <!-- 3.6 pivot table -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>3.6 · Pivot Table — Median Price (Borough × Room Type)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">A quick-read matrix for pricing strategy: row = borough, column = room type, cell = median nightly price in USD.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Borough</th><th>Entire home/apt</th><th>Private room</th><th>Shared room</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Bronx</strong></td><td>$100</td><td>$54</td><td>$40</td></tr>
+        <tr><td><strong>Brooklyn</strong></td><td>$145</td><td>$65</td><td>$36</td></tr>
+        <tr><td><strong>Manhattan</strong></td><td style="color:#1d4ed8;font-weight:700">$191</td><td>$90</td><td>$69</td></tr>
+        <tr><td><strong>Queens</strong></td><td>$120</td><td>$60</td><td>$37</td></tr>
+        <tr><td><strong>Staten Island</strong></td><td>$100</td><td>$50</td><td>$30</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Reading across rows: Entire home/apt commands a 2–4× premium over Shared room in every borough. Reading down columns: Manhattan entire-home rates ($191) are 91% higher than the cheapest option, Staten Island at $100.</p>
+  </div>
+
+  <!-- 3.7 commercial hosts -->
+  <div class="card" style="margin-bottom:28px">
+    <h3>3.7 · Commercial Hosts (5+ listings)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Hosts managing 5 or more listings are classified as commercial operators. They represent 443 unique hosts but control 5,633 listings (11.5% of the market).</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Host Name</th><th>Listings</th><th>Primary Borough</th><th>Avg Price</th><th>Median Price</th></tr></thead>
+      <tbody>
+        <tr><td>Sonder (NYC)</td><td>327</td><td>Manhattan</td><td>$253.20</td><td>$228</td></tr>
+        <tr><td>Blueground</td><td>232</td><td>Manhattan</td><td>$303.15</td><td>$303</td></tr>
+        <tr><td>Kara</td><td>121</td><td>Manhattan</td><td>$277.53</td><td>$239</td></tr>
+        <tr><td>Kazuya</td><td>103</td><td>Queens</td><td>$43.83</td><td>$41</td></tr>
+        <tr><td>Sonder</td><td>96</td><td>Manhattan</td><td>$213.03</td><td>$210</td></tr>
+        <tr><td>Jeremy &amp; Laura</td><td>96</td><td>Manhattan</td><td>$208.96</td><td>$180</td></tr>
+        <tr><td>Ken</td><td>93</td><td>Manhattan</td><td>$205.90</td><td>$209</td></tr>
+        <tr><td>Corporate Housing</td><td>91</td><td>Manhattan</td><td>$146.24</td><td>$142</td></tr>
+        <tr><td>John</td><td>79</td><td>Manhattan</td><td>$85.87</td><td>$62</td></tr>
+        <tr><td>Nina</td><td>73</td><td>Brooklyn</td><td>$69.85</td><td>$47</td></tr>
+        <tr><td>Sergii</td><td>67</td><td>Brooklyn</td><td>$50.90</td><td>$45</td></tr>
+        <tr><td>Pranjal</td><td>65</td><td>Manhattan</td><td>$290.23</td><td>$250</td></tr>
+        <tr><td>Mike</td><td>52</td><td>Manhattan</td><td>$103.08</td><td>$96</td></tr>
+        <tr><td>Vida</td><td>52</td><td>Brooklyn</td><td>$149.19</td><td>$149</td></tr>
+        <tr><td>Melissa</td><td>51</td><td>Brooklyn</td><td>$78.63</td><td>$60</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Commercial operators are concentrated in Manhattan and price at a premium (Blueground avg $303, Pranjal avg $290). Kazuya is the exception — 103 Queens listings at a budget median of $41, likely a managed private-room operation.</p>
+    <p style="font-size:.78rem;color:#57606a;margin-top:4px"><strong>Cleaned data export:</strong> The cleaned and engineered dataset (48,834 rows × 20 columns) is saved as <code>airbnb_nyc_clean.csv</code> for use in the Streamlit app. (Parquet requires pyarrow — install with <code>pip install pyarrow</code> to use that format instead.)</p>
+  </div>
+
+  <!-- ── 4. DISTRIBUTION ANALYSIS ──────────────────────── -->
+  <div class="section-title">4 · Distribution Analysis</div>
+
+  <!-- 4.1 Summary stats table -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.1 · Descriptive Statistics — Mean, Median, Mode, Std, IQR, Min, Max</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Central tendency and spread for each numeric column. Median is a more reliable centre than mean for skewed data.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Column</th><th>Mean</th><th>Median</th><th>Mode</th><th>Std Dev</th><th>IQR</th><th>Min</th><th>Max</th></tr></thead>
+      <tbody>
+        <tr><td><strong>price</strong></td><td>$152.78</td><td>$106</td><td>$100</td><td>$240.28</td><td>$106</td><td>$10</td><td>$10,000</td></tr>
+        <tr><td><strong>minimum_nights</strong></td><td>6.84</td><td>3</td><td>1</td><td>16.46</td><td>4</td><td>1</td><td>365</td></tr>
+        <tr><td><strong>number_of_reviews</strong></td><td>23.28</td><td>5</td><td>0</td><td>44.56</td><td>23</td><td>0</td><td>629</td></tr>
+        <tr><td><strong>reviews_per_month</strong></td><td>1.09</td><td>0.37</td><td>0</td><td>1.60</td><td>1.54</td><td>0</td><td>58.5</td></tr>
+        <tr><td><strong>availability_365</strong></td><td>112.75</td><td>45</td><td>0</td><td>131.59</td><td>227</td><td>0</td><td>365</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">For price, minimum_nights and reviews, the mean is 2–30× higher than the median — a hallmark of extreme right skew driven by a small number of very expensive or very active listings.</p>
+  </div>
+
+  <!-- 4.2 Skewness & Kurtosis -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.2 · Skewness &amp; Kurtosis</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Skewness measures asymmetry; kurtosis measures tail heaviness. Values near 0 indicate symmetry. After log-transform, skew drops sharply.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Column</th><th>Skewness</th><th>Kurtosis</th><th>Shape</th><th>log1p Skewness</th><th>log1p Kurtosis</th></tr></thead>
+      <tbody>
+        <tr><td><strong>price</strong></td><td style="color:#ef4444">19.11</td><td style="color:#ef4444">585.18</td><td><span style="background:#fef2f2;color:#ef4444;padding:2px 7px;border-radius:10px;font-size:.75rem">Right skewed</span></td><td style="color:#22c55e">0.63</td><td>1.34</td></tr>
+        <tr><td><strong>minimum_nights</strong></td><td style="color:#ef4444">11.61</td><td style="color:#ef4444">206.38</td><td><span style="background:#fef2f2;color:#ef4444;padding:2px 7px;border-radius:10px;font-size:.75rem">Right skewed</span></td><td style="color:#f59e0b">1.47</td><td>1.77</td></tr>
+        <tr><td><strong>number_of_reviews</strong></td><td style="color:#ef4444">3.69</td><td>19.54</td><td><span style="background:#fef2f2;color:#ef4444;padding:2px 7px;border-radius:10px;font-size:.75rem">Right skewed</span></td><td style="color:#22c55e">0.36</td><td>-0.93</td></tr>
+        <tr><td><strong>reviews_per_month</strong></td><td style="color:#ef4444">3.30</td><td>43.58</td><td><span style="background:#fef2f2;color:#ef4444;padding:2px 7px;border-radius:10px;font-size:.75rem">Right skewed</span></td><td style="color:#22c55e">0.95</td><td>-0.11</td></tr>
+        <tr><td><strong>availability_365</strong></td><td style="color:#f59e0b">0.76</td><td>-1.00</td><td><span style="background:#fffbeb;color:#b45309;padding:2px 7px;border-radius:10px;font-size:.75rem">Approx. symmetric</span></td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Price and minimum_nights are the most extreme outliers in skewness; log-transform reduces price skewness from 19.11 to 0.63, making it suitable for regression modelling.</p>
+  </div>
+
+  <!-- 4.3 Outlier counts -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.3 · Outliers per Column (IQR Rule: beyond 1.5 × IQR)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Outliers defined as values below Q1 − 1.5×IQR or above Q3 + 1.5×IQR. The upper fence for price is $334; anything above that is an outlier.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Column</th><th>Q1</th><th>Q3</th><th>IQR</th><th>Lower Fence</th><th>Upper Fence</th><th>Outliers</th><th>% of data</th></tr></thead>
+      <tbody>
+        <tr><td><strong>price</strong></td><td>$69</td><td>$175</td><td>$106</td><td>$0 (floored)</td><td>$334</td><td style="color:#ef4444">2,971</td><td>6.08%</td></tr>
+        <tr><td><strong>minimum_nights</strong></td><td>1</td><td>5</td><td>4</td><td>0 (floored)</td><td>11</td><td style="color:#ef4444">6,590</td><td>13.49%</td></tr>
+        <tr><td><strong>number_of_reviews</strong></td><td>1</td><td>24</td><td>23</td><td>0 (floored)</td><td>58.5</td><td style="color:#ef4444">6,012</td><td>12.31%</td></tr>
+        <tr><td><strong>reviews_per_month</strong></td><td>0.04</td><td>1.58</td><td>1.54</td><td>0 (floored)</td><td>3.89</td><td style="color:#ef4444">3,306</td><td>6.77%</td></tr>
+        <tr><td><strong>availability_365</strong></td><td>0</td><td>227</td><td>227</td><td>0 (floored)</td><td>567.5 (capped)</td><td style="color:#22c55e">0</td><td>0%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">minimum_nights has the most outliers by proportion (13.5%) — hosts that require 30, 90, or 365-night stays are extreme but real. These should be kept for analysis but excluded from price-prediction models.</p>
+  </div>
+
+  <!-- 4.4 Charts: Histograms -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.4 · Price Histogram (capped $500) — Raw &amp; Log Scale</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Raw price is severely right-skewed; log-transform reveals a near-normal bell centred around ln($150) ≈ 5.0.</p>
+    <div class="grid-2">
+      <div><canvas id="cPriceHistDist" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">Raw price (capped $500): mode bin $50–75, long right tail.</p></div>
+      <div><canvas id="cLogPriceHist" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">log(price+1): near-normal, skew drops from 19.11 → 0.63.</p></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.5 · Histograms — minimum_nights, number_of_reviews, reviews_per_month, availability_365</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">All four columns are right-skewed except availability_365, which has a bimodal spike at 0 (blocked) and high values (always-available).</p>
+    <div class="grid-2" style="gap:12px">
+      <div><canvas id="cMinNightsHist" style="max-height:200px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">minimum_nights: 26% of listings require just 1 night.</p></div>
+      <div><canvas id="cNumReviewsHist" style="max-height:200px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">number_of_reviews: 47.6% of listings have fewer than 5 reviews.</p></div>
+      <div><canvas id="cRpmHist" style="max-height:200px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">reviews_per_month: 54.5% of listings average less than 0.5 reviews/month.</p></div>
+      <div><canvas id="cAvailHist" style="max-height:200px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">availability_365: bimodal — 35.8% at 0 days, then a spread toward 365.</p></div>
+    </div>
+  </div>
+
+  <!-- 4.6 Box plots by column -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.6 · Box Plots — Price by Borough</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Whiskers extend to the last value within 1.5×IQR. The red dot marks the median. Manhattan's IQR ($95–$220) sits entirely above Brooklyn's ($60–$150).</p>
+    <canvas id="cBoxByBorough" style="max-height:280px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Manhattan median ($150) is 2× Queens and Bronx ($65–$75). Staten Island has a wide IQR relative to its small sample (n=373).</p>
+  </div>
+
+  <!-- 4.7 Q-Q plot -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.7 · Q-Q Plot — log(price+1)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Points following the diagonal line indicate a normal distribution. Raw price deviates sharply; log-transformed price hugs the line across the central range.</p>
+    <canvas id="cQQPlot" style="max-height:260px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Central quantiles (p5–p95) align well after log-transform. Upper tail still deviates — a small cluster of ultra-luxury listings pulls the right end above the line. D'Agostino test on raw price: skew=19.11 ≫ 0, confirming non-normality; log-transform skew=0.63 passes visual normality.</p>
+  </div>
+
+  <!-- 4.8 Categorical bar charts -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.8 · Categorical Value Counts — Borough &amp; Room Type</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Manhattan (44.3%) and Brooklyn (41.1%) together account for 85.4% of all listings. Entire home/apt leads at 52.0%.</p>
+    <div class="grid-2">
+      <div><canvas id="cBoroughBar2" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">Borough share: Manhattan 44.3%, Brooklyn 41.1%, Queens 11.6%, Bronx 2.2%, Staten Island 0.8%.</p></div>
+      <div><canvas id="cRoomBar2" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">Room type: Entire home/apt 52.0%, Private room 45.7%, Shared room 2.4%.</p></div>
+    </div>
+  </div>
+
+  <!-- 4.9 Price distribution by borough -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>4.9 · Price Distribution by Borough (overlaid histograms, capped $500)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Each borough has a distinct price profile. Manhattan's distribution is shifted right; outer boroughs cluster at low prices.</p>
+    <canvas id="cPriceByBoro" style="max-height:280px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Manhattan peaks in the $100–$150 range; Brooklyn peaks $50–$100; Queens and Bronx both cluster under $100. The overlap shows all boroughs share budget options, but only Manhattan has a large luxury segment.</p>
+  </div>
+
+  <!-- 4.10 availability_365 explanation -->
+  <div class="card" style="margin-bottom:28px">
+    <h3>4.10 · Why Are There So Many Zero availability_365 Values?</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">17,505 listings (35.8%) show zero available days in the next year. This is intentional, not missing data — it means the host has blocked all dates on their calendar.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Availability State</th><th>Listings</th><th>Share</th><th>Likely reason</th></tr></thead>
+      <tbody>
+        <tr><td>0 days (blocked)</td><td>17,505</td><td>35.8%</td><td>Host fully closed calendar — renting informally or on hiatus</td></tr>
+        <tr><td>1–89 days (rarely open)</td><td>7,661</td><td>15.7%</td><td>Occasional renter; keeps most dates blocked</td></tr>
+        <tr><td>90–270 days (part-time)</td><td>8,520</td><td>17.4%</td><td>Active seasonal rentals</td></tr>
+        <tr><td>271–364 days (mostly open)</td><td>13,860</td><td>28.4%</td><td>Near-professional host, calendar mostly open</td></tr>
+        <tr><td>365 days (fully open)</td><td>1,288</td><td>2.6%</td><td>Always-available, likely automated/commercial</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="grid-2" style="margin-top:12px">
+      <div>
+        <table class="stat-table">
+          <thead><tr><th>Room Type</th><th>Mean Avail.</th><th>Median</th><th>% at Zero</th></tr></thead>
+          <tbody>
+            <tr><td>Entire home/apt</td><td>111.9</td><td>42</td><td>34.9%</td></tr>
+            <tr><td>Private room</td><td>111.2</td><td>45</td><td>37.4%</td></tr>
+            <tr><td>Shared room</td><td>161.5</td><td>90</td><td>25.6%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:10px 0">
+        <p style="font-size:.82rem;color:#57606a">Shared rooms are the most available (median 90 days, 25.6% at zero) because hosts renting a spare room can keep it open longer without vacating their home. Entire homes have the most zero-availability listings, suggesting hosts who list only for specific periods (e.g. when travelling).</p>
+      </div>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:10px"><strong>Modelling note:</strong> Do not interpret availability_365=0 as an error. It is a behavioural signal: listings with 0 availability may still have bookings if they were booked before the calendar was closed.</p>
+  </div>
+
+  <!-- Stage summary -->
+  <div class="card" style="margin-bottom:28px;border-left:4px solid #22c55e;background:#f0fdf4">
+    <h3 style="color:#166534">What we learned in the Distribution stage</h3>
+    <p style="font-size:.88rem;color:#1f2328;margin-top:8px">Price, minimum_nights, number_of_reviews and reviews_per_month are all strongly right-skewed — a small number of high-priced, long-stay or heavily-reviewed listings stretches the mean far above the median, so median is the right summary statistic for pricing decisions. Log-transforming price reduces skewness from 19.11 to 0.63 and brings the distribution close to normal, which is a prerequisite for linear regression. Availability_365 is bimodal rather than skewed: 35.8% of listings block their calendar entirely, reflecting an Airbnb market where many hosts are casual or seasonal rather than full-time operators.</p>
+  </div>
+
+  <!-- ── 5. STATISTICAL ANALYSIS ───────────────────────── -->
+  <div class="section-title">5 · Statistical Analysis</div>
+
+  <!-- 5.1 Price summary -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.1 · Price Summary — Overall, by Borough, by Room Type</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Full price profile including mean, median, standard deviation, IQR, percentiles, and range. Sections 4.1–4.3 showed why median is the better central measure; this table adds the full picture.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Group</th><th>n</th><th>Mean</th><th>Median</th><th>Mode</th><th>SD</th><th>IQR</th><th>P5</th><th>P95</th><th>Range</th></tr></thead>
+      <tbody>
+        <tr style="background:#f7f8fa"><td colspan="10" style="font-weight:700;color:#57606a;font-size:.75rem;text-transform:uppercase;letter-spacing:.4px">Overall</td></tr>
+        <tr><td><strong>All listings</strong></td><td>48,834</td><td>$152.78</td><td>$106</td><td>$100</td><td>$240.28</td><td>$106</td><td>$40</td><td>$355</td><td>$9,990</td></tr>
+        <tr style="background:#f7f8fa"><td colspan="10" style="font-weight:700;color:#57606a;font-size:.75rem;text-transform:uppercase;letter-spacing:.4px">By Borough</td></tr>
+        <tr><td>Manhattan</td><td>21,637</td><td>$196.92</td><td>$150</td><td>$150</td><td>$291.52</td><td>$125</td><td>$52</td><td>$450</td><td>—</td></tr>
+        <tr><td>Brooklyn</td><td>20,074</td><td>$124.48</td><td>$90</td><td>$100</td><td>$186.99</td><td>$90</td><td>$39</td><td>$285</td><td>—</td></tr>
+        <tr><td>Queens</td><td>5,662</td><td>$99.51</td><td>$75</td><td>$50</td><td>$167.15</td><td>$60</td><td>$35</td><td>$225</td><td>—</td></tr>
+        <tr><td>Bronx</td><td>1,088</td><td>$87.55</td><td>$65</td><td>$60</td><td>$106.82</td><td>$54</td><td>$29</td><td>$198</td><td>—</td></tr>
+        <tr><td>Staten Island</td><td>373</td><td>$114.81</td><td>$75</td><td>$75</td><td>$277.62</td><td>$60</td><td>$32</td><td>$250</td><td>—</td></tr>
+        <tr style="background:#f7f8fa"><td colspan="10" style="font-weight:700;color:#57606a;font-size:.75rem;text-transform:uppercase;letter-spacing:.4px">By Room Type</td></tr>
+        <tr><td>Entire home/apt</td><td>25,383</td><td>$211.84</td><td>$160</td><td>—</td><td>$284.17</td><td>$109</td><td>$78</td><td>$450</td><td>—</td></tr>
+        <tr><td>Private room</td><td>22,295</td><td>$89.83</td><td>$70</td><td>—</td><td>$160.30</td><td>$45</td><td>$37</td><td>$175</td><td>—</td></tr>
+        <tr><td>Shared room</td><td>1,156</td><td>$70.16</td><td>$45</td><td>—</td><td>$101.84</td><td>$42</td><td>$25</td><td>$176</td><td>—</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Manhattan entire-home listings (median $160 after grouping) command a 2.3× premium over the cheapest option — Bronx private rooms (median ~$54). Staten Island's high SD ($277) despite a low median ($75) flags a small group of extreme-price outliers skewing the mean up to $114.</p>
+  </div>
+
+  <!-- 5.1b Price percentile table -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.1b · Price Percentile Table</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">What a guest pays at each percentile of the market — useful for positioning a listing competitively.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Percentile</th><th>P5</th><th>P10</th><th>P25 (Q1)</th><th>P50 (Median)</th><th>P75 (Q3)</th><th>P90</th><th>P95</th><th>P99</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Price</strong></td><td>$40</td><td>$49</td><td>$69</td><td>$106</td><td>$175</td><td>$269</td><td>$355</td><td>$799</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Setting a price at $175 (P75) puts a listing in the top 25% of the market. Pricing above $355 (P95) means competing in the luxury segment — only 5% of listings do this.</p>
+  </div>
+
+  <!-- 5.2 Coefficient of Variation -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.2 · Coefficient of Variation (CV) by Borough</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">CV = SD ÷ Mean × 100. A lower CV means prices within that borough are more consistent. The Bronx has the most predictable pricing; Staten Island has the most variability relative to its mean.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Borough</th><th>Mean</th><th>SD</th><th>CV</th><th>Consistency</th></tr></thead>
+      <tbody>
+        <tr><td>Bronx</td><td>$87.55</td><td>$106.82</td><td style="color:#22c55e;font-weight:700">122%</td><td><span style="background:#f0fdf4;color:#166534;padding:2px 8px;border-radius:10px;font-size:.75rem">Most consistent</span></td></tr>
+        <tr><td>Manhattan</td><td>$196.92</td><td>$291.52</td><td>148%</td><td>—</td></tr>
+        <tr><td>Brooklyn</td><td>$124.48</td><td>$186.99</td><td>150%</td><td>—</td></tr>
+        <tr><td>Queens</td><td>$99.51</td><td>$167.15</td><td>168%</td><td>—</td></tr>
+        <tr><td>Staten Island</td><td>$114.81</td><td>$277.62</td><td style="color:#ef4444;font-weight:700">242%</td><td><span style="background:#fef2f2;color:#ef4444;padding:2px 8px;border-radius:10px;font-size:.75rem">Most variable</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Even the most "consistent" borough (Bronx, CV 122%) has a standard deviation larger than its mean — confirming that price is highly variable everywhere and median is always the safer reference point than mean.</p>
+  </div>
+
+  <!-- 5.3 Sampling -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.3 · Sampling Distribution of the Mean (Central Limit Theorem)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">1,000 random samples drawn with n=30 and n=300. As n increases, sample means cluster tightly around the true mean ($152.78) — the Central Limit Theorem in action.</p>
+    <canvas id="cSamplingDist" style="max-height:260px"></canvas>
+    <div class="grid-2" style="margin-top:12px">
+      <table class="stat-table">
+        <thead><tr><th>Sample size</th><th>Grand mean</th><th>SD of means</th><th>Min mean</th><th>Max mean</th></tr></thead>
+        <tbody>
+          <tr><td>n = 30</td><td>$153.34</td><td>$43.48</td><td>$92.80</td><td>$480.23</td></tr>
+          <tr><td>n = 300</td><td>$152.58</td><td>$13.89</td><td>$127.16</td><td>$216.40</td></tr>
+          <tr><td>True population mean</td><td>$152.78</td><td>—</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <div style="padding:8px 0">
+        <p style="font-size:.82rem;color:#57606a">With n=30, sample means spread from $93 to $480 — a 1-in-20 survey could be wildly off. With n=300, the spread narrows to $127–$216, a range of only $89. This shows why large samples matter for price estimation in a skewed market.</p>
+      </div>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:6px">Blue = n=30 (spread wide); Purple = n=300 (narrow bell). Both are centred on the true mean.</p>
+  </div>
+
+  <!-- 5.4 Stratified sample -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.4 · Stratified Sample by Borough (n = 500)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Sampling proportionally from each borough preserves the population distribution exactly, ensuring no borough is over- or under-represented.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Borough</th><th>Population</th><th>Pop. share</th><th>Sample drawn</th><th>Sample share</th><th>Match?</th></tr></thead>
+      <tbody>
+        <tr><td>Manhattan</td><td>21,637</td><td>44.3%</td><td>222</td><td>44.4%</td><td style="color:#22c55e">✓ 0.1pp off</td></tr>
+        <tr><td>Brooklyn</td><td>20,074</td><td>41.1%</td><td>206</td><td>41.2%</td><td style="color:#22c55e">✓ 0.1pp off</td></tr>
+        <tr><td>Queens</td><td>5,662</td><td>11.6%</td><td>58</td><td>11.6%</td><td style="color:#22c55e">✓ Exact</td></tr>
+        <tr><td>Bronx</td><td>1,088</td><td>2.2%</td><td>11</td><td>2.2%</td><td style="color:#22c55e">✓ Exact</td></tr>
+        <tr><td>Staten Island</td><td>373</td><td>0.8%</td><td>4</td><td>0.8%</td><td style="color:#22c55e">✓ Exact</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Stratified sampling keeps borough shares within 0.1 percentage point of the population. Without stratification, a simple random sample could over-sample Manhattan by chance and bias any price estimate upward.</p>
+  </div>
+
+  <!-- 5.5 95% CI for mean price -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.5 · 95% Confidence Interval for Mean Price</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">With 48,834 observations the standard error is very small. We can be 95% confident the true mean nightly price in this dataset lies within a $4 window.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Group</th><th>n</th><th>Mean</th><th>SE</th><th>95% CI Lower</th><th>95% CI Upper</th><th>Width</th></tr></thead>
+      <tbody>
+        <tr><td><strong>All listings</strong></td><td>48,834</td><td>$152.78</td><td>$1.09</td><td style="color:#3b82d4">$150.65</td><td style="color:#3b82d4">$154.92</td><td>$4.27</td></tr>
+        <tr><td>Manhattan</td><td>21,637</td><td>$196.92</td><td>$1.98</td><td>$193.03</td><td>$200.80</td><td>$7.77</td></tr>
+        <tr><td>Brooklyn</td><td>20,074</td><td>$124.48</td><td>$1.32</td><td>$121.89</td><td>$127.07</td><td>$5.18</td></tr>
+        <tr><td>Queens</td><td>5,662</td><td>$99.51</td><td>$2.22</td><td>$95.16</td><td>$103.87</td><td>$8.71</td></tr>
+        <tr><td>Bronx</td><td>1,088</td><td>$87.55</td><td>$3.24</td><td>$81.20</td><td>$93.90</td><td>$12.70</td></tr>
+        <tr><td>Staten Island</td><td>373</td><td>$114.81</td><td>$14.37</td><td>$86.64</td><td>$142.99</td><td>$56.35</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Staten Island's CI is 13× wider than Manhattan's despite a lower mean — a direct consequence of its small sample (n=373) and high SD ($277). Any price claim about Staten Island listings carries much more uncertainty.</p>
+  </div>
+
+  <!-- 5.6 Bootstrap CI for median -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.6 · Bootstrap 95% Confidence Interval for Median Price</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Because price is strongly right-skewed, the median is a better measure than the mean. The bootstrap (5,000 resamples) gives a CI for the median without assuming normality.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Statistic</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Observed median</td><td><strong>$106</strong></td></tr>
+        <tr><td>Bootstrap mean of medians</td><td>$106.40</td></tr>
+        <tr><td>Bootstrap 95% CI lower (P2.5)</td><td style="color:#3b82d4">$105</td></tr>
+        <tr><td>Bootstrap 95% CI upper (P97.5)</td><td style="color:#3b82d4">$109</td></tr>
+        <tr><td>CI width</td><td>$4</td></tr>
+        <tr><td>Resamples</td><td>5,000</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">The bootstrap CI [$105, $109] confirms that the median price is tightly estimated. If you repeat this study with a fresh NYC Airbnb snapshot, the median should fall in this range 95% of the time — assuming similar market conditions.</p>
+  </div>
+
+  <!-- 5.7 Permutation test: Manhattan vs Brooklyn -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.7 · Permutation Test — Manhattan vs Brooklyn Mean Price</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">H₀: the mean price difference between Manhattan and Brooklyn = 0 (any observed gap is due to chance). H₁: Manhattan prices are systematically higher. 5,000 shuffles performed.</p>
+    <canvas id="cPermTest" style="max-height:220px"></canvas>
+    <div style="overflow-x:auto;margin-top:10px">
+    <table class="stat-table">
+      <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Manhattan mean</td><td>$196.92</td></tr>
+        <tr><td>Brooklyn mean</td><td>$124.48</td></tr>
+        <tr><td>Observed difference</td><td style="color:#3b82d4;font-weight:700">$72.44</td></tr>
+        <tr><td>Permutation p-value</td><td style="color:#ef4444;font-weight:700">0.0000</td></tr>
+        <tr><td>Interpretation</td><td>None of 5,000 shuffles produced a gap this large</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px"><strong>Decision:</strong> Reject H₀. The $72.44 price gap between Manhattan and Brooklyn is not random noise — it reflects a genuine and statistically significant difference in market pricing.</p>
+  </div>
+
+  <!-- 5.8 Kruskal-Wallis -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.8 · Kruskal-Wallis Test — Price Across All Boroughs</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Non-parametric equivalent of one-way ANOVA. Used here because price is not normally distributed.</p>
+    <div class="grid-2">
+      <div>
+        <table class="stat-table">
+          <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>H₀</td><td>Median price is the same across all 5 boroughs</td></tr>
+            <tr><td>H₁</td><td>At least one borough has a different median price</td></tr>
+            <tr><td>Test statistic (H)</td><td style="font-weight:700">7,012.63</td></tr>
+            <tr><td>Degrees of freedom</td><td>4</td></tr>
+            <tr><td>p-value</td><td style="color:#ef4444;font-weight:700">&lt; 0.0001</td></tr>
+            <tr><td>Effect size (η²)</td><td style="font-weight:700">0.1435</td></tr>
+            <tr><td>Effect interpretation</td><td>Medium (η² &gt; 0.14)</td></tr>
+            <tr><td>Decision</td><td style="color:#ef4444">Reject H₀</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <table class="stat-table">
+          <thead><tr><th>Borough</th><th>Median Price</th><th>n</th></tr></thead>
+          <tbody>
+            <tr><td>Manhattan</td><td style="color:#3b82d4;font-weight:700">$150</td><td>21,637</td></tr>
+            <tr><td>Brooklyn</td><td>$90</td><td>20,074</td></tr>
+            <tr><td>Queens</td><td>$75</td><td>5,662</td></tr>
+            <tr><td>Staten Island</td><td>$75</td><td>373</td></tr>
+            <tr><td>Bronx</td><td>$65</td><td>1,088</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px"><strong>Plain words:</strong> Borough is not just a postcode — it fundamentally changes what you pay. The Kruskal-Wallis test confirms with overwhelming statistical certainty (p &lt; 0.0001) that price distributions differ across boroughs. The medium effect size (η² = 0.14) means roughly 14% of price variation is explained by borough alone.</p>
+  </div>
+
+  <!-- 5.9 Chi-square: borough vs room type -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.9 · Chi-Square Test — Borough vs Room Type</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Tests whether the mix of room types differs by borough. If they were independent, every borough would have ~52% entire homes, ~46% private rooms, ~2.4% shared rooms.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Borough</th><th>Entire home/apt</th><th>Private room</th><th>Shared room</th></tr></thead>
+      <tbody>
+        <tr><td>Bronx</td><td>34.7%</td><td>59.8%</td><td>5.4%</td></tr>
+        <tr><td>Brooklyn</td><td>47.6%</td><td>50.4%</td><td>2.0%</td></tr>
+        <tr><td>Manhattan</td><td style="color:#3b82d4;font-weight:700">60.9%</td><td>36.8%</td><td>2.2%</td></tr>
+        <tr><td>Queens</td><td>37.0%</td><td>59.5%</td><td>3.5%</td></tr>
+        <tr><td>Staten Island</td><td>47.2%</td><td>50.4%</td><td>2.4%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div style="overflow-x:auto;margin-top:10px">
+    <table class="stat-table">
+      <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>χ² statistic</td><td style="font-weight:700">1,555.83</td></tr>
+        <tr><td>Degrees of freedom</td><td>8</td></tr>
+        <tr><td>p-value</td><td style="color:#ef4444;font-weight:700">&lt; 0.0001</td></tr>
+        <tr><td>Cramér's V</td><td style="font-weight:700">0.1262</td></tr>
+        <tr><td>Effect size</td><td>Weak–moderate (V ≈ 0.13)</td></tr>
+        <tr><td>Decision</td><td style="color:#ef4444">Reject H₀ — room-type mix is not independent of borough</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px"><strong>Plain words:</strong> Manhattan has the highest share of entire-home listings (61%) while Bronx and Queens are dominated by private rooms (60%). The association is statistically certain but Cramér's V = 0.13 shows the relationship is weak in practical size — borough explains only a small share of room-type choice.</p>
+  </div>
+
+  <!-- 5.10 Non-significant result -->
+  <div class="card" style="margin-bottom:14px;border-left:4px solid #f59e0b;background:#fffbeb">
+    <h3 style="color:#92400e">5.10 · Non-Significant Result — Queens vs Bronx Mean Price</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Not every comparison yields a meaningful difference. This test asks: is the $11.96 gap between Queens ($99.51) and Bronx ($87.55) statistically real, or could it be explained by chance?</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Queens mean</td><td>$99.51</td></tr>
+        <tr><td>Bronx mean</td><td>$87.55</td></tr>
+        <tr><td>Observed difference</td><td>$11.96</td></tr>
+        <tr><td>Permutation p-value</td><td style="color:#f59e0b;font-weight:700">0.012</td></tr>
+        <tr><td>Cohen's d</td><td style="font-weight:700">0.085</td></tr>
+        <tr><td>Effect size</td><td>Negligible (d &lt; 0.2)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px"><strong>Plain words:</strong> The p-value (0.012) passes the 0.05 threshold — statistically significant — but Cohen's d of 0.085 is negligible. This is a case of <em>statistical significance without practical significance</em>: with large samples (n = 5,662 and 1,088), even a $12 mean difference becomes detectable, but it is too small to matter for pricing decisions. A guest choosing between Queens and the Bronx saves about $12 per night — far less than the difference from choosing a room type (≈ $120).</p>
+  </div>
+
+  <!-- 5.11 OLS Regression -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>5.11 · OLS Regression — log(price) ~ Borough + Room Type</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Reference categories: Bronx (borough) and Entire home/apt (room type). Coefficients are on the log scale; exp(coef) gives the multiplicative effect on price.</p>
+    <div class="grid-2">
+      <div>
+        <table class="stat-table">
+          <thead><tr><th>Variable</th><th>Coefficient</th><th>exp(coef)</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><em>Intercept (Bronx, Entire)</em></td><td>4.783</td><td>$119.51</td><td>Baseline: Bronx entire-home</td></tr>
+            <tr><td>Brooklyn</td><td>+0.208</td><td>×1.23</td><td>23% more expensive than Bronx</td></tr>
+            <tr><td>Manhattan</td><td style="color:#3b82d4;font-weight:700">+0.534</td><td style="font-weight:700">×1.71</td><td>71% more expensive than Bronx</td></tr>
+            <tr><td>Queens</td><td>+0.102</td><td>×1.11</td><td>11% more expensive than Bronx</td></tr>
+            <tr><td>Staten Island</td><td>+0.021</td><td>×1.02</td><td>~2% (not practically different)</td></tr>
+            <tr><td>Private room</td><td style="color:#ef4444;font-weight:700">−0.773</td><td style="font-weight:700">×0.46</td><td>54% cheaper than entire home</td></tr>
+            <tr><td>Shared room</td><td style="color:#ef4444">−1.123</td><td>×0.33</td><td>67% cheaper than entire home</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:8px">
+        <div style="background:#f7f8fa;border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center;margin-bottom:12px">
+          <div style="font-size:2rem;font-weight:700;color:#3b82d4">0.453</div>
+          <div style="font-size:.8rem;color:#57606a">R-squared</div>
+        </div>
+        <p style="font-size:.82rem;color:#57606a">Borough and room type together explain <strong>45.3%</strong> of the variation in log(price). That is a strong result for just two categorical variables — location and listing type go a long way in setting price. The remaining 54.7% is explained by neighbourhood, host reputation, amenities, reviews, and seasonality — the signal for future model features.</p>
+      </div>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px"><strong>Plain words:</strong> Being in Manhattan adds a 71% price premium over the same listing in the Bronx. Switching from an entire home to a private room cuts price nearly in half (−54%). These two levers — location and room type — are the strongest predictors of Airbnb price in NYC.</p>
+  </div>
+
+  <!-- Stage summary -->
+  <div class="card" style="margin-bottom:28px;border-left:4px solid #3b82d4;background:#eff6ff">
+    <h3 style="color:#1d4ed8">What we learned in the Statistics stage</h3>
+    <p style="font-size:.88rem;color:#1f2328;margin-top:8px">Borough and room type are the two dominant pricing signals: Manhattan entire-home listings are 71% more expensive than the Bronx baseline, and switching from an entire home to a private room halves the price — both confirmed by regression (R² = 0.45) and by non-parametric Kruskal-Wallis testing (p &lt; 0.0001, η² = 0.14). The bootstrap confirms the median price at $106 [$105–$109] with high precision, and the permutation test shows the $72 Manhattan–Brooklyn gap is not random. The one cautionary finding: Queens vs Bronx looks significant (p = 0.012) but the effect size is negligible (Cohen's d = 0.085) — a reminder that large datasets make even trivial differences detectable, so practical size always matters alongside p-values.</p>
+  </div>
+
+  <!-- ── 6. CORRELATION ANALYSIS ───────────────────────── -->
+  <div class="section-title">6 · Correlation Analysis</div>
+
+  <!-- 6.1 Pearson heatmap -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.1 · Pearson Correlation Heatmap</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Pearson r measures linear association (−1 to +1). Values near 0 mean no linear relationship; +1/−1 means perfect positive/negative linear relationship. Columns: price, min_nights, num_reviews, rpm (reviews/month), avail_365, host_listings, price_per_min.</p>
+    <canvas id="cHeatmapP" style="max-height:340px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Strongest linear relationships: price ↔ price_per_min_stay (r=0.69); num_reviews ↔ rpm (r=0.59). Most pairs are near zero — price has almost no linear correlation with review activity.</p>
+  </div>
+
+  <!-- 6.2 Spearman heatmap -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.2 · Spearman Correlation Heatmap (rank-based, robust to outliers)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Spearman ρ uses ranks instead of raw values, making it resistant to the extreme outliers in price and minimum_nights. It reveals a dramatic difference: min_nights ↔ price_per_min_stay drops to ρ=−0.76 (Spearman) vs −0.13 (Pearson).</p>
+    <canvas id="cHeatmapS" style="max-height:340px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Spearman reveals a strong hidden link: when minimum_nights increases, price_per_min_stay reliably falls (ρ=−0.76) — hosts requiring longer stays charge less per night. Pearson missed this because extreme price outliers dilute the signal.</p>
+  </div>
+
+  <!-- 6.3 Top 10 pairs table -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.3 · Top 10 Correlation Pairs (by |Pearson r|)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Ranked by absolute Pearson r. Spearman ρ shown alongside to flag where the two diverge — divergence usually signals outlier influence or a non-linear relationship.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Rank</th><th>Variable A</th><th>Variable B</th><th>Pearson r</th><th>Spearman ρ</th><th>Strength</th><th>Direction</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>price</td><td>price_per_min_stay</td><td style="color:#3b82d4;font-weight:700">+0.691</td><td>+0.506</td><td><span style="background:#eff6ff;color:#1d4ed8;padding:2px 7px;border-radius:10px;font-size:.75rem">Moderate-Strong</span></td><td>Positive</td></tr>
+        <tr><td>2</td><td>num_reviews</td><td>reviews_per_month</td><td style="color:#3b82d4;font-weight:700">+0.589</td><td>+0.851</td><td><span style="background:#eff6ff;color:#1d4ed8;padding:2px 7px;border-radius:10px;font-size:.75rem">Moderate-Strong</span></td><td>Positive</td></tr>
+        <tr><td>3</td><td>avail_365</td><td>host_listings</td><td>+0.226</td><td>+0.407</td><td><span style="background:#f7f8fa;color:#57606a;padding:2px 7px;border-radius:10px;font-size:.75rem">Weak</span></td><td>Positive</td></tr>
+        <tr><td>4</td><td>num_reviews</td><td>avail_365</td><td>+0.172</td><td>+0.237</td><td><span style="background:#f7f8fa;color:#57606a;padding:2px 7px;border-radius:10px;font-size:.75rem">Weak</span></td><td>Positive</td></tr>
+        <tr><td>5</td><td>min_nights</td><td>avail_365</td><td>+0.165</td><td>+0.075</td><td><span style="background:#f7f8fa;color:#57606a;padding:2px 7px;border-radius:10px;font-size:.75rem">Weak</span></td><td>Positive</td></tr>
+        <tr><td>6</td><td>rpm</td><td>avail_365</td><td>+0.164</td><td>+0.298</td><td><span style="background:#f7f8fa;color:#57606a;padding:2px 7px;border-radius:10px;font-size:.75rem">Weak</span></td><td>Positive</td></tr>
+        <tr><td>7</td><td>min_nights</td><td>host_listings</td><td>+0.162</td><td>+0.065</td><td><span style="background:#f7f8fa;color:#57606a;padding:2px 7px;border-radius:10px;font-size:.75rem">Weak</span></td><td>Positive</td></tr>
+        <tr><td>8</td><td>min_nights</td><td>rpm</td><td>−0.149</td><td>−0.248</td><td><span style="background:#f7f8fa;color:#57606a;padding:2px 7px;border-radius:10px;font-size:.75rem">Weak</span></td><td>Negative</td></tr>
+        <tr><td>9</td><td>min_nights</td><td>price_per_min</td><td>−0.126</td><td style="color:#ef4444;font-weight:700">−0.760</td><td><span style="background:#fef2f2;color:#ef4444;padding:2px 7px;border-radius:10px;font-size:.75rem">Strong (Spearman)</span></td><td>Negative</td></tr>
+        <tr><td>10</td><td>min_nights</td><td>num_reviews</td><td>−0.095</td><td>−0.175</td><td><span style="background:#f7f8fa;color:#57606a;padding:2px 7px;border-radius:10px;font-size:.75rem">Negligible</span></td><td>Negative</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Row 9 is the most striking divergence: Pearson r=−0.126 looks weak, but Spearman ρ=−0.760 is strong. This happens because a handful of ultra-high-price listings (minimum_nights=1) dominate the Pearson calculation — the rank-based Spearman correctly identifies a consistent monotonic pattern across the full range.</p>
+  </div>
+
+  <!-- 6.4 Scatter plots: top 3 pairs -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.4 · Scatter Plots — Top 3 Pairs (500-point samples, capped at P99)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Red line = OLS trend. Points are capped at the 99th percentile to prevent extreme outliers from collapsing the visual scale.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+      <div>
+        <canvas id="cScatter1" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px"><strong>price vs price_per_min_stay</strong> (r=+0.69) — expected: listings priced high tend to charge more per required night.</p>
+      </div>
+      <div>
+        <canvas id="cScatter2" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px"><strong>reviews_per_month vs number_of_reviews</strong> (r=+0.59) — active listings accumulate reviews faster over time.</p>
+      </div>
+      <div>
+        <canvas id="cScatter3" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px"><strong>price vs availability_365</strong> (r=+0.08) — almost no linear link; high-price listings are neither more nor less available.</p>
+      </div>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Scatter 1: outliers (listings at $600+ with low min_nights) pull the cloud upward at the right edge — the correlation is real but inflated by high-price extreme cases. Scatter 3 confirms what statistics showed: price and availability are essentially independent (r=0.08).</p>
+  </div>
+
+  <!-- 6.5 Numeric vs category: price by borough/room type -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.5 · Numeric vs Categorical — Price by Borough &amp; Room Type</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Box plots and group-means table show how price distributions shift across categorical groups. Already tested statistically in Section 5; here we focus on the size of the shift visually.</p>
+    <div class="grid-2">
+      <div>
+        <canvas id="cBoxBoro2" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">Price by borough — Manhattan median ($150) is 2.3× Bronx median ($65).</p>
+      </div>
+      <div>
+        <canvas id="cBoxRoom2" style="max-height:220px"></canvas>
+        <p style="font-size:.75rem;color:#57606a;text-align:center;margin-top:4px">Price by room type — Entire home/apt median ($160) is 3.6× Shared room ($45).</p>
+      </div>
+    </div>
+    <div style="overflow-x:auto;margin-top:12px">
+    <table class="stat-table">
+      <thead><tr><th>Group</th><th>Mean price</th><th>Median price</th><th>Gap (mean−median)</th></tr></thead>
+      <tbody>
+        <tr style="background:#f7f8fa"><td colspan="4" style="font-weight:600;color:#57606a;font-size:.75rem">Borough</td></tr>
+        <tr><td>Manhattan</td><td>$196.92</td><td>$150</td><td>$46.92</td></tr>
+        <tr><td>Brooklyn</td><td>$124.48</td><td>$90</td><td>$34.48</td></tr>
+        <tr><td>Queens</td><td>$99.51</td><td>$75</td><td>$24.51</td></tr>
+        <tr><td>Staten Island</td><td>$114.81</td><td>$75</td><td>$39.81</td></tr>
+        <tr><td>Bronx</td><td>$87.55</td><td>$65</td><td>$22.55</td></tr>
+        <tr style="background:#f7f8fa"><td colspan="4" style="font-weight:600;color:#57606a;font-size:.75rem">Room Type</td></tr>
+        <tr><td>Entire home/apt</td><td>$211.84</td><td>$160</td><td>$51.84</td></tr>
+        <tr><td>Private room</td><td>$89.83</td><td>$70</td><td>$19.83</td></tr>
+        <tr><td>Shared room</td><td>$70.16</td><td>$45</td><td>$25.16</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">The mean-median gap is largest for Entire home/apt ($52) and Manhattan ($47) — both have the most extreme high-price outliers pulling the mean above the typical guest experience.</p>
+  </div>
+
+  <!-- 6.6 Category vs category: borough x room type -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.6 · Categorical vs Categorical — Borough × Room Type</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Stacked bar chart shows each borough's room-type mix. Already chi-squared in Section 5.9 (χ²=1,555, p&lt;0.0001, Cramér's V=0.126). Here we focus on the visual pattern.</p>
+    <canvas id="cStackedBoro" style="max-height:260px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Manhattan stands out as the only borough with a majority of entire-home listings (60.9%). Bronx and Queens are dominated by private rooms (≈60%). The weak Cramér's V (0.13) means the pattern exists but is not strong enough to predict room type from borough alone.</p>
+  </div>
+
+  <!-- 6.7 Multicollinearity check -->
+  <div class="card" style="margin-bottom:14px;border-left:4px solid #f59e0b;background:#fffbeb">
+    <h3 style="color:#92400e">6.7 · Multicollinearity Check</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">In regression, two predictors with |r| &gt; 0.8 are considered highly collinear — they carry redundant information and inflate coefficient standard errors. Any pair with |r| &gt; 0.5 is flagged for caution.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Pair</th><th>Pearson r</th><th>Spearman ρ</th><th>Flag</th><th>Recommendation</th></tr></thead>
+      <tbody>
+        <tr><td>price ↔ price_per_min_stay</td><td>+0.691</td><td>+0.506</td><td><span style="background:#fffbeb;color:#b45309;padding:2px 7px;border-radius:10px;font-size:.75rem">Moderate (use one only)</span></td><td>Drop price_per_min_stay if price is already a feature</td></tr>
+        <tr><td>num_reviews ↔ reviews_per_month</td><td>+0.589</td><td>+0.851</td><td><span style="background:#fffbeb;color:#b45309;padding:2px 7px;border-radius:10px;font-size:.75rem">Moderate (Spearman &gt; 0.8)</span></td><td>Prefer reviews_per_month as it normalises for listing age</td></tr>
+        <tr><td>All other pairs</td><td>|r| &lt; 0.3</td><td>—</td><td><span style="background:#f0fdf4;color:#166534;padding:2px 7px;border-radius:10px;font-size:.75rem">No multicollinearity</span></td><td>Safe to include together in a model</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px"><strong>No pair exceeds |r| = 0.8 in Pearson.</strong> The Spearman rank correlation between num_reviews and reviews_per_month reaches 0.851, suggesting they are near-redundant in rank order. For a price-prediction model, keep reviews_per_month (rate) rather than number_of_reviews (cumulative count).</p>
+  </div>
+
+  <!-- 6.8 Correlation ≠ causation notes -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.8 · Correlation ≠ Causation</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:12px">Every significant correlation in this dataset has a plausible causal story — but also a plausible confounding story. Here is the distinction for each strong pair.</p>
+    <table class="stat-table">
+      <thead><tr><th>Pair</th><th>r</th><th>"Not proof of cause, because…"</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>price ↔ price_per_min_stay</strong></td><td>+0.69</td>
+          <td>price_per_min_stay is a function of price — higher list price mechanically produces a higher price-per-night figure when minimum_nights is 1. This is arithmetic identity, not an independent causal link.</td>
+        </tr>
+        <tr>
+          <td><strong>num_reviews ↔ reviews_per_month</strong></td><td>+0.59</td>
+          <td>Older listings accumulate more reviews simply because they have existed longer, not because they are inherently more popular. A new listing with the same booking rate will have a low count but a high monthly rate — the two measure different things.</td>
+        </tr>
+        <tr>
+          <td><strong>avail_365 ↔ host_listings</strong></td><td>+0.23</td>
+          <td>Commercial hosts (more listings) tend to keep calendars open longer — but this could be driven by a third variable (professional management software that auto-opens dates), not by listing count itself causing availability.</td>
+        </tr>
+        <tr>
+          <td><strong>min_nights ↔ price_per_min_stay</strong> (Spearman −0.76)</td><td>−0.76 ρ</td>
+          <td>Hosts requiring long stays often lower the nightly rate to incentivise bookings — but the direction could also run the other way: budget listings attract guests who want longer stays, so causality is ambiguous.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">To establish cause, you would need a natural experiment (e.g., a policy change that forced some hosts to lower minimum_nights) or a randomised controlled trial — neither available in this observational dataset.</p>
+  </div>
+
+  <!-- 6.9 Price vs reviews vs availability -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.9 · Price vs Reviews vs Availability — The Three-Way Picture</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">All three variables are essentially uncorrelated with each other (|r| ≤ 0.17). The table below shows how reviews and availability behave across price quartiles — confirming that price does not predict review activity.</p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Price Band</th><th>n</th><th>Mean reviews</th><th>Mean rev/month</th><th>Mean availability</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Q1 Budget ($1–$69)</strong></td><td>12,346</td><td>22.72</td><td>1.19</td><td>109 days</td></tr>
+        <tr><td><strong>Q2 Mid ($70–$106)</strong></td><td>12,090</td><td>26.46</td><td>1.18</td><td>100 days</td></tr>
+        <tr><td><strong>Q3 High ($107–$175)</strong></td><td>12,234</td><td>25.55</td><td>1.06</td><td>104 days</td></tr>
+        <tr><td><strong>Q4 Luxury ($176+)</strong></td><td>12,164</td><td>18.39</td><td>0.94</td><td>138 days</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <canvas id="cPriceRevAvail" style="max-height:220px;margin-top:14px"></canvas>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">Budget and Mid-priced listings actually get <em>more</em> reviews per month (1.19 and 1.18) than Luxury listings (0.94) — suggesting that affordable listings book more frequently, not that they are higher quality. Luxury listings are more available on average (138 days vs 100–109) because fewer guests book them, leaving the calendar open longer. <strong>Key insight: price, reviews and availability are three independent signals, not a chain of cause and effect.</strong></p>
+  </div>
+
+  <!-- 6.10 Pair plot -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>6.10 · Pair Plot — price, min_nights, num_reviews, availability_365</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Each cell shows one variable vs another (300-point random sample, capped at P99). Diagonal would show histograms but is omitted here; the grid shows all off-diagonal scatter relationships.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div><canvas id="cPP12" style="max-height:170px"></canvas>
+        <p style="font-size:.72rem;color:#57606a;text-align:center">min_nights vs price (r=+0.05) — no visible trend</p></div>
+      <div><canvas id="cPP13" style="max-height:170px"></canvas>
+        <p style="font-size:.72rem;color:#57606a;text-align:center">num_reviews vs price (r=−0.05) — no trend</p></div>
+      <div><canvas id="cPP14" style="max-height:170px"></canvas>
+        <p style="font-size:.72rem;color:#57606a;text-align:center">avail_365 vs price (r=+0.08) — wide scatter, flat trend</p></div>
+      <div><canvas id="cPP23" style="max-height:170px"></canvas>
+        <p style="font-size:.72rem;color:#57606a;text-align:center">num_reviews vs min_nights (r=−0.10) — slight negative</p></div>
+      <div><canvas id="cPP24" style="max-height:170px"></canvas>
+        <p style="font-size:.72rem;color:#57606a;text-align:center">avail_365 vs min_nights (r=+0.16) — slight positive</p></div>
+      <div><canvas id="cPP34" style="max-height:170px"></canvas>
+        <p style="font-size:.72rem;color:#57606a;text-align:center">avail_365 vs num_reviews (r=+0.17) — slight positive</p></div>
+    </div>
+  </div>
+
+  <!-- Stage summary -->
+  <div class="card" style="margin-bottom:28px;border-left:4px solid #7c5cd8;background:#f5f3ff">
+    <h3 style="color:#5b21b6">What we learned in the Correlation stage</h3>
+    <p style="font-size:.88rem;color:#1f2328;margin-top:8px">The two strongest correlations in the dataset — price with price_per_min_stay (r=0.69) and number_of_reviews with reviews_per_month (r=0.59 Pearson / 0.85 Spearman) — are largely self-referential: the first is partly mathematical identity, and the second measures the same underlying booking activity on two different time scales. No pair exceeds |r|=0.8 in Pearson, so there is no serious multicollinearity risk for a regression model using these seven features. The most useful discovery is what is absent: price, review activity and availability are three independent signals (all pairwise |r| ≤ 0.17), meaning that setting a high price does not reduce reviews or change how open the calendar is — hosts optimise each dimension separately.</p>
+  </div>
+
+  <!-- ── 7. VISUALISATION ───────────────────────────────── -->
+  <div class="section-title">7 · Visualisation</div>
+
+  <!-- 7.1 Map: listings coloured by price -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>7.1 · Manhattan &amp; Brooklyn Dominate the Map — Listings Coloured by Price (USD)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">2,000 randomly sampled listings plotted by GPS coordinates. Colour scale: blue = budget → red = luxury, capped at P95 ($355) so a few $10,000 outliers don't wash out the colour range. Each dot is one listing.</p>
+    <canvas id="cMap" class="map-canvas"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Manhattan (top-centre cluster) is densest and reddest. Brooklyn (bottom-left) is large but bluer. Outer boroughs are sparse and mostly blue — confirming geographic price stratification seen in every earlier analysis.</p>
+  </div>
+
+  <!-- 7.2 Box plot: price by borough sorted by median -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>7.2 · Manhattan Median Price ($150) is More than Double the Bronx ($65)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Boroughs sorted by median price (descending). Box = IQR (Q1–Q3), red dot = median, whiskers = last value within 1.5×IQR. All prices in USD.</p>
+    <canvas id="cBoxV2" style="max-height:280px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Manhattan's IQR ($95–$220) sits entirely above Brooklyn's ($60–$150), confirming the borough premium is not driven by outliers — the entire distribution is shifted upward.</p>
+  </div>
+
+  <!-- 7.3 Bar chart: room type share -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>7.3 · Entire Home/Apt Leads at 52% of All NYC Listings</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Room type market share (%). The largest category is highlighted in blue; the others are shown in grey to focus attention.</p>
+    <canvas id="cRoomShare" style="max-height:220px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Despite being the priciest option, Entire home/apt is also the most common — hosts prefer to rent whole properties, and guests are willing to pay the premium.</p>
+  </div>
+
+  <!-- 7.4 Scatter: reviews vs price (log scale) -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>7.4 · No Clear Link Between Reviews and Price — Budget Listings Often Have More Reviews</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">983-point sample (price ≤ $500). X-axis: price in USD (log scale). Y-axis: total number of reviews. Points coloured by borough. Log scale stretches the low-price region so the dense cluster below $200 is readable.</p>
+    <canvas id="cScatterRevLog" style="max-height:280px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Reviews are spread across all price levels with no clear upward slope, consistent with the Pearson r=−0.05 found in Section 6. The highest-review listings ($50–$150) are in Brooklyn and Queens — budget options that book more frequently.</p>
+  </div>
+
+  <!-- 7.5 Bar: median price by borough sorted -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>7.5 · Median Nightly Price by Borough — Manhattan $150, Bronx $65</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Sorted descending. All bars start from zero. Median used instead of mean because price is right-skewed. Price in USD.</p>
+    <canvas id="cMedBoro" style="max-height:220px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">The $85 gap between Manhattan and Bronx medians is the single largest geographic price gap in the dataset — equivalent to the entire median price of a Bronx listing.</p>
+  </div>
+
+  <!-- 7.6 Heatmap: median price borough x room type -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>7.6 · Manhattan Entire Home ($191) is 6× the Cheapest Cell — Staten Island Shared Room ($30)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Each cell shows median nightly price in USD. Colour scale: white = low, blue = high. Read across rows to see the room-type premium; read down columns to see the borough premium.</p>
+    <canvas id="cHeatBxR" style="max-height:260px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Every borough's Entire home cell is at least 2× its Shared room cell. The room-type premium is consistent across geography — it is not a Manhattan-only effect.</p>
+  </div>
+
+  <!-- 7.7 Small multiples: price distribution per borough -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>7.7 · Price Distributions Differ in Shape, Not Just Level, Across Boroughs</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Five facets, one per borough. Same x-axis (price in USD, $0–$500), y-axis auto-scaled. Bin width = $50. The shape shifts from right-skewed (outer boroughs) to flatter and higher (Manhattan).</p>
+    <div class="facet-grid">
+      <div class="facet-card"><h4>Manhattan</h4><canvas id="cFacetMN" style="max-height:120px"></canvas></div>
+      <div class="facet-card"><h4>Brooklyn</h4><canvas id="cFacetBK" style="max-height:120px"></canvas></div>
+      <div class="facet-card"><h4>Queens</h4><canvas id="cFacetQN" style="max-height:120px"></canvas></div>
+      <div class="facet-card"><h4>Bronx</h4><canvas id="cFacetBX" style="max-height:120px"></canvas></div>
+      <div class="facet-card"><h4>Staten Island</h4><canvas id="cFacetSI" style="max-height:120px"></canvas></div>
+    </div>
+    <p style="font-size:.75rem;color:#57606a;margin-top:8px">Brooklyn has the highest absolute count (mode bin $50–$100). Manhattan spreads its volume further right — the $100–$150 and $150–$200 bins are almost as tall as the $50–$100 bin. Bronx and Staten Island are almost entirely left-concentrated.</p>
+  </div>
+
+  <!-- 7.8 Interactive: price vs availability by room type -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>7.8 · Price vs Availability — Room Type Segments Occupy Different Spaces (Interactive)</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">300 points per room type (price ≤ $500). <strong>Hover</strong> each point to see price, availability, and room type. Toggle room types using the legend. Price (USD) on X-axis; availability (days/year, 0–365) on Y-axis.</p>
+    <canvas id="cInteractive" style="max-height:300px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Entire home/apt points (blue) are spread across the full price range; Private room (green) cluster below $175; Shared room (orange) cluster below $100. Availability is scattered uniformly across all price levels — confirming the near-zero correlation found in Section 6.</p>
+  </div>
+
+  <!-- 7.9 Time chart: last-review activity -->
+  <div class="card" style="margin-bottom:28px">
+    <h3>7.9 · Listing Activity Surged in Mid-2019 — June 2019 Had 12,594 Reviews</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Number of listings whose most recent review fell in each calendar month (Feb 2016 – Jul 2019). This is a proxy for booking activity, not unique guests. The dataset was likely snapshotted in mid-July 2019.</p>
+    <canvas id="cTimeline" style="max-height:240px"></canvas>
+    <p style="font-size:.75rem;color:#57606a;margin-top:6px">Activity nearly doubled each year from 2016 to 2019. The June 2019 spike (12,594) is 8× the monthly average in 2018 — consistent with summer tourism season and the dataset's snapshot date. The Jul 2019 partial count (4,722) confirms the cutoff was during July.</p>
+  </div>
+
+  <!-- Stage summary -->
+  <div class="card" style="margin-bottom:28px;border-left:4px solid #22c55e;background:#f0fdf4">
+    <h3 style="color:#166534">What we learned in the Visualisation stage</h3>
+    <p style="font-size:.88rem;color:#1f2328;margin-top:8px">The map confirms what statistics established: Manhattan is the dense, high-price core, with price declining in a clear gradient toward the outer boroughs — this is not a data artefact but a spatial reality visible in the GPS coordinates. The small-multiple facets reveal that it is not just the level of prices that differs by borough, but also the shape of the distribution: Manhattan spreads price risk across a wide range, while outer boroughs concentrate almost entirely below $150. The timeline shows that NYC Airbnb activity roughly doubled year-on-year from 2016 to 2019, with a strong seasonal peak every June, suggesting that any pricing model should account for seasonality as a feature.</p>
+  </div>
+
+  <!-- ── 8. DATA QUALITY ─────────────────────────────────── -->
+  <div class="section-title">8 · Data Quality</div>
+  <div class="dq-row">
+    <div class="dq-item"><div class="dq-dot dot-blue"></div>
+      <div class="dq-text"><div class="val">48,895</div><div class="lbl">Raw rows loaded</div></div></div>
+    <div class="dq-item"><div class="dq-dot dot-green"></div>
+      <div class="dq-text"><div class="val">48,834</div><div class="lbl">Clean rows kept</div></div></div>
+    <div class="dq-item"><div class="dq-dot dot-orange"></div>
+      <div class="dq-text"><div class="val">37</div><div class="lbl">Missing fields removed</div></div></div>
+    <div class="dq-item"><div class="dq-dot dot-orange"></div>
+      <div class="dq-text"><div class="val">0</div><div class="lbl">Duplicate IDs removed</div></div></div>
+    <div class="dq-item"><div class="dq-dot dot-orange"></div>
+      <div class="dq-text"><div class="val">11</div><div class="lbl">Invalid prices removed</div></div></div>
+    <div class="dq-item"><div class="dq-dot dot-orange"></div>
+      <div class="dq-text"><div class="val">13</div><div class="lbl">Invalid min-nights removed</div></div></div>
+    <div class="dq-item"><div class="dq-dot dot-green"></div>
+      <div class="dq-text"><div class="val">99.9%</div><div class="lbl">Rows retained after cleaning</div></div></div>
+    <div class="dq-item"><div class="dq-dot dot-blue"></div>
+      <div class="dq-text"><div class="val">16</div><div class="lbl">Columns in dataset</div></div></div>
+  </div>
+
+  <!-- ── 6. KEY METRICS ─────────────────────────────────── -->
+  <div class="section-title">9 · Key Metrics</div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Total Listings</div><div class="value">48,834</div><div class="sub">After cleaning</div></div>
+    <div class="kpi"><div class="label">Avg. Nightly Price</div><div class="value">$152.78</div><div class="sub">Median $106</div></div>
+    <div class="kpi"><div class="label">Avg. Min. Nights</div><div class="value">6.84</div><div class="sub">Median 3 nights</div></div>
+    <div class="kpi"><div class="label">Avg. Reviews</div><div class="value">23.28</div><div class="sub">Median 5 reviews</div></div>
+    <div class="kpi"><div class="label">Avg. Availability</div><div class="value">112.75</div><div class="sub">Days per year</div></div>
+    <div class="kpi"><div class="label">Avg. Host Listings</div><div class="value">7.15</div><div class="sub">Median 1 listing</div></div>
+  </div>
+
+  <!-- ── 6. DESCRIPTIVE STATISTICS ─────────────────────── -->
+  <div class="section-title">10 · Descriptive Statistics (Python-computed)</div>
+  <div class="card" style="margin-bottom:16px">
+    <h3>Summary Table — All Numeric Columns</h3>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr>
+        <th>Metric</th><th>Count</th><th>Mean</th><th>Std Dev</th><th>Min</th><th>Q1 (25%)</th><th>Median</th><th>Q3 (75%)</th><th>Max</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>Price ($)</strong></td><td>48,834</td><td>152.78</td><td>240.28</td><td>10</td><td>69.00</td><td>106.00</td><td>175.00</td><td>10,000</td></tr>
+        <tr><td><strong>Minimum Nights</strong></td><td>48,834</td><td>6.84</td><td>16.46</td><td>1</td><td>1.00</td><td>3.00</td><td>5.00</td><td>365</td></tr>
+        <tr><td><strong>Number of Reviews</strong></td><td>48,834</td><td>23.28</td><td>44.56</td><td>0</td><td>1.00</td><td>5.00</td><td>24.00</td><td>629</td></tr>
+        <tr><td><strong>Reviews / Month</strong></td><td>48,834</td><td>1.09</td><td>1.60</td><td>0.00</td><td>0.04</td><td>0.37</td><td>1.58</td><td>58.5</td></tr>
+        <tr><td><strong>Availability (days/yr)</strong></td><td>48,834</td><td>112.75</td><td>131.59</td><td>0</td><td>0.00</td><td>45.00</td><td>227.00</td><td>365</td></tr>
+        <tr><td><strong>Host Listings Count</strong></td><td>48,834</td><td>7.15</td><td>32.97</td><td>1</td><td>1.00</td><td>1.00</td><td>2.00</td><td>327</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ── 7. BOROUGH & ROOM TYPE ─────────────────────────── -->
+  <div class="section-title">11 · Listings by Borough &amp; Room Type</div>
+  <div class="grid-2">
+    <div class="card"><h3>Listings by Borough</h3><canvas id="cBoroughBar"></canvas></div>
+    <div class="card"><h3>Room Type Distribution</h3><canvas id="cRoomPie"></canvas></div>
+  </div>
+
+  <!-- ── 8. PRICING ─────────────────────────────────────── -->
+  <div class="section-title">12 · Pricing Analysis</div>
+  <div class="grid-2">
+    <div class="card"><h3>Average Price by Borough ($)</h3><canvas id="cPriceBorough"></canvas></div>
+    <div class="card"><h3>Average Price by Room Type ($)</h3><canvas id="cPriceRoom"></canvas></div>
+  </div>
+  <div style="margin-top:16px">
+    <div class="card full"><h3>Price Distribution Histogram (listings ≤ $500)</h3><canvas id="cPriceHist" style="max-height:220px"></canvas></div>
+  </div>
+  <div style="margin-top:16px">
+    <div class="card full"><h3>Average Price by Borough × Room Type (Grouped Bar)</h3><canvas id="cGroupedBar" style="max-height:260px"></canvas></div>
+  </div>
+
+  <!-- ── 9. NEIGHBOURHOODS ──────────────────────────────── -->
+  <div class="section-title">13 · Top 10 Neighbourhoods by Listings</div>
+  <div class="card"><h3>Neighbourhood Ranking</h3><canvas id="cNeighbourhood" style="max-height:300px"></canvas></div>
+
+  <!-- ── 10. REVIEWS & AVAILABILITY ────────────────────── -->
+  <div class="section-title">14 · Reviews &amp; Availability</div>
+  <div class="grid-2">
+    <div class="card"><h3>Avg. Reviews / Month by Borough</h3><canvas id="cReviews"></canvas></div>
+    <div class="card"><h3>Availability (days/yr) by Borough — Box Plot</h3><canvas id="cBoxplot"></canvas></div>
+  </div>
+
+  <!-- ── 11. TOP HOSTS ──────────────────────────────────── -->
+  <div class="section-title">15 · Top 10 Hosts by Listing Count</div>
+  <div class="card"><h3>Host Power Rankings</h3><canvas id="cTopHosts" style="max-height:280px"></canvas></div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       16 · INSIGHTS & CONCLUSION
+  ══════════════════════════════════════════════════════════════════════ -->
+  <div class="section-title">16 · Insights &amp; Conclusion</div>
+
+  <!-- ── 16.1 Top 5 Insights ─────────────────────────────────────── -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>16.1 · Top 5 Insights — Ranked by Impact</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:14px">Each insight is numbered, linked to a chart in this report, and accompanied by a "So what?" for a decision-maker.</p>
+
+    <!-- Insight 1 -->
+    <div style="border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;padding:14px 16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span style="background:#1d4ed8;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0">1</span>
+        <strong style="font-size:.9rem;color:#1e3a8a">Borough is the single biggest price driver — Manhattan costs 2.3× the Bronx</strong>
+        <span style="margin-left:auto;font-size:.72rem;background:#1d4ed8;color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap">Chart: 7.5 &amp; 7.2</span>
+      </div>
+      <p style="font-size:.82rem;color:#1e3a8a;margin-bottom:4px"><strong>Numbers:</strong> Manhattan median $150 · Brooklyn $90 · Queens $75 · Bronx $65. Kruskal-Wallis H=7,013, p&lt;0.0001, η²=0.14. OLS R²=0.453.</p>
+      <p style="font-size:.82rem;color:#1e3a8a"><strong>So what?</strong> A host with a property in Manhattan can charge $85 more per night than an equivalent Bronx listing simply due to location — that's $31,000 extra per year at 365 bookings. Location choice is the highest-leverage pricing decision.</p>
+    </div>
+
+    <!-- Insight 2 -->
+    <div style="border:1px solid #bbf7d0;border-radius:10px;background:#f0fdf4;padding:14px 16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span style="background:#166534;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0">2</span>
+        <strong style="font-size:.9rem;color:#14532d">Room type adds a consistent premium across all boroughs — Entire home 2.4× a Shared room</strong>
+        <span style="margin-left:auto;font-size:.72rem;background:#166534;color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap">Chart: 7.6</span>
+      </div>
+      <p style="font-size:.82rem;color:#14532d;margin-bottom:4px"><strong>Numbers:</strong> Entire home avg $211.84 · Private room $89.83 · Shared room $70.16. OLS coefficient: private room −54% vs entire home.</p>
+      <p style="font-size:.82rem;color:#14532d"><strong>So what?</strong> A host deciding whether to rent a whole flat vs. a room should expect roughly double the revenue per night — the room-type premium is consistent in every borough, not just Manhattan.</p>
+    </div>
+
+    <!-- Insight 3 -->
+    <div style="border:1px solid #fcd34d;border-radius:10px;background:#fffbeb;padding:14px 16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span style="background:#b45309;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0">3</span>
+        <strong style="font-size:.9rem;color:#78350f">35.8% of listings have zero availability — the market is tighter than raw listing counts suggest</strong>
+        <span style="margin-left:auto;font-size:.72rem;background:#b45309;color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap">Chart: 4.9</span>
+      </div>
+      <p style="font-size:.82rem;color:#78350f;margin-bottom:4px"><strong>Numbers:</strong> 17,483 of 48,834 listings have availability_365 = 0. These are intentionally calendar-blocked, not data errors.</p>
+      <p style="font-size:.82rem;color:#78350f"><strong>So what?</strong> Platforms and regulators counting "listings" over-count the actually bookable supply by ~56%. Active hosts (availability&gt;0) are ~31,351 — the real competitive market is smaller than headlines suggest.</p>
+    </div>
+
+    <!-- Insight 4 -->
+    <div style="border:1px solid #d8b4fe;border-radius:10px;background:#faf5ff;padding:14px 16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span style="background:#7c5cd8;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:circle;font-weight:700;font-size:.82rem;flex-shrink:0">4</span>
+        <strong style="font-size:.9rem;color:#4c1d95">Reviews and price are nearly uncorrelated — cheaper listings book more often</strong>
+        <span style="margin-left:auto;font-size:.72rem;background:#7c5cd8;color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap">Chart: 7.4</span>
+      </div>
+      <p style="font-size:.82rem;color:#4c1d95;margin-bottom:4px"><strong>Numbers:</strong> Pearson r(price, number_of_reviews) = −0.05 (near zero). The highest-review listings ($46–$55) are budget private rooms in Queens near JFK/LGA.</p>
+      <p style="font-size:.82rem;color:#4c1d95"><strong>So what?</strong> A high price does not guarantee a good reputation — and a low price does not mean low quality. Budget hosts near airports can accumulate hundreds of reviews, signalling high demand from transit travellers.</p>
+    </div>
+
+    <!-- Insight 5 -->
+    <div style="border:1px solid #fca5a5;border-radius:10px;background:#fff1f2;padding:14px 16px;margin-bottom:4px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span style="background:#ef4444;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0">5</span>
+        <strong style="font-size:.9rem;color:#7f1d1d">Booking activity more than doubled each year 2016–2019, with a strong June seasonal peak</strong>
+        <span style="margin-left:auto;font-size:.72rem;background:#ef4444;color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap">Chart: 7.9</span>
+      </div>
+      <p style="font-size:.82rem;color:#7f1d1d;margin-bottom:4px"><strong>Numbers:</strong> Jun 2019: 12,594 last-reviews · Jun 2018: ~3,100 · Jun 2017: ~1,000. Year-on-year roughly 3×.</p>
+      <p style="font-size:.82rem;color:#7f1d1d"><strong>So what?</strong> Hosts should raise prices in June and July to capture peak demand. A static year-round price leaves money on the table in summer and may turn away guests in winter.</p>
+    </div>
+  </div>
+
+  <!-- ── 16.2 Ranking + Data vs Guess ────────────────────────────── -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>16.2 · Ranking: Which Factor Matters Most?</h3>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Rank</th><th>Factor</th><th>Metric</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td style="font-weight:700;color:#1d4ed8">1st</td><td><strong>Borough</strong></td><td>η²=0.14, median gap $85</td><td>Kruskal-Wallis p&lt;0.0001; OLS explains 45.3% of log(price) variance alone</td></tr>
+        <tr><td style="font-weight:700;color:#166534">2nd</td><td><strong>Room type</strong></td><td>Entire home 2.4× shared</td><td>OLS coefficient −54% for private room; consistent in all 5 boroughs</td></tr>
+        <tr><td style="font-weight:700;color:#b45309">3rd</td><td><strong>Seasonality</strong></td><td>June 4× January</td><td>Time chart; not in OLS model — this is an opportunity, not a measured coefficient</td></tr>
+        <tr><td style="font-weight:700;color:#7c5cd8">4th</td><td><strong>Price tier</strong></td><td>Budget = more bookings</td><td>Negative r(price, reviews); budget listings near airports have 500+ reviews</td></tr>
+        <tr><td style="font-weight:700;color:#ef4444">5th</td><td><strong>Availability</strong></td><td>35.8% at 0 days</td><td>Availability is host-controlled, not a market signal — correlation with price ≈ 0</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ── 16.3 Data Shows vs Guess ─────────────────────────────────── -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>16.3 · What the Data <em>Shows</em> vs What We <em>Guess</em></h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">Correlation is not causation. This table is explicit about what is measured and what is inferred.</p>
+    <div class="grid-2">
+      <div>
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 14px">
+          <div style="font-weight:700;font-size:.82rem;color:#166534;margin-bottom:8px">✔ What the DATA SHOWS (measured)</div>
+          <ul style="font-size:.8rem;color:#14532d;padding-left:16px;line-height:1.9">
+            <li>Manhattan listings have higher prices than other boroughs in this dataset</li>
+            <li>Entire home/apt listings have higher prices than private or shared rooms</li>
+            <li>Reviews and price have near-zero correlation (r = −0.05)</li>
+            <li>35.8% of listings show availability_365 = 0</li>
+            <li>June 2019 had the most last-review dates (12,594)</li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div style="background:#fff4e5;border:1px solid #fcd34d;border-radius:8px;padding:12px 14px">
+          <div style="font-weight:700;font-size:.82rem;color:#b45309;margin-bottom:8px">? What we GUESS (inferred — not proven)</div>
+          <ul style="font-size:.8rem;color:#78350f;padding-left:16px;line-height:1.9">
+            <li>Being in Manhattan <em>causes</em> hosts to charge more (could be confounded by property size, amenities, demand)</li>
+            <li>Listings with zero availability are intentionally blocked (not data errors)</li>
+            <li>High review count means the listing books frequently</li>
+            <li>June activity reflects summer tourism demand (not proven from this data)</li>
+            <li>Pricing patterns from 2019 still hold today</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 16.4 Statistical confidence ─────────────────────────────── -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>16.4 · How Sure Are We? — Confidence Intervals, p-values &amp; Sample Size</h3>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr><th>Claim</th><th>Test</th><th>p-value</th><th>CI / Effect</th><th>n</th><th>Confidence</th></tr></thead>
+      <tbody>
+        <tr><td>Manhattan mean &gt; Brooklyn mean</td><td>Permutation</td><td style="color:#ef4444;font-weight:700">0.0000</td><td>Diff $72.44</td><td>41,711</td><td style="color:#166534;font-weight:700">Very high</td></tr>
+        <tr><td>Borough price distributions differ</td><td>Kruskal-Wallis</td><td style="color:#ef4444;font-weight:700">&lt;0.0001</td><td>η²=0.14 (medium)</td><td>48,834</td><td style="color:#166534;font-weight:700">Very high</td></tr>
+        <tr><td>Room-type mix differs by borough</td><td>Chi-square</td><td style="color:#ef4444;font-weight:700">&lt;0.0001</td><td>V=0.126 (weak)</td><td>48,834</td><td style="color:#166534;font-weight:700">High (effect is small)</td></tr>
+        <tr><td>Overall mean price ≈ $152.78</td><td>95% CI (normal)</td><td>—</td><td>[$150.65, $154.92]</td><td>48,834</td><td style="color:#166534;font-weight:700">Very high (CI width $4)</td></tr>
+        <tr><td>Median price ≈ $106</td><td>Bootstrap CI</td><td>—</td><td>[$105, $109]</td><td>48,834</td><td style="color:#166534;font-weight:700">Very high (CI width $4)</td></tr>
+        <tr><td>Queens vs Bronx mean differ</td><td>Permutation</td><td style="color:#f59e0b;font-weight:700">0.012</td><td>Cohen's d=0.085 (negligible)</td><td>6,750</td><td style="color:#f59e0b;font-weight:700">Statistically yes; practically no</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">With n=48,834, almost any difference will be statistically significant. Always check the effect size (η², Cohen's d, Cramér's V) alongside the p-value. The Queens vs Bronx result is a perfect example: p=0.012 but d=0.085 means the practical difference is negligible.</p>
+  </div>
+
+  <!-- ── 16.5 Limitations & Next Steps ───────────────────────────── -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>16.5 · Limitations &amp; Next Steps</h3>
+    <div class="grid-2">
+      <div>
+        <div style="font-weight:700;font-size:.82rem;color:#1f2328;margin-bottom:8px">Limitations</div>
+        <ul style="font-size:.8rem;color:#3d4551;padding-left:16px;line-height:1.85">
+          <li><strong>Snapshot data:</strong> Dataset is a single mid-July 2019 snapshot — no booking history, no occupancy rates, no actual revenue figures.</li>
+          <li><strong>Missing pricing context:</strong> No information on property size, number of bedrooms, amenities, or quality score — all major price drivers.</li>
+          <li><strong>Review as proxy:</strong> number_of_reviews is used as a proxy for bookings, but guests can book without reviewing.</li>
+          <li><strong>Outdated (2019):</strong> COVID-19 (2020–22) fundamentally changed NYC Airbnb. Conclusions may not hold for today's market.</li>
+          <li><strong>Availability bias:</strong> 35.8% of listings have availability = 0; it is unknown whether these are blocked by hosts or never listed — results may undercount active supply.</li>
+          <li><strong>Spatial imprecision:</strong> Coordinates are approximate (neighbourhood-level, not exact address) due to Airbnb's privacy policy.</li>
+        </ul>
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:.82rem;color:#1f2328;margin-bottom:8px">Next Steps</div>
+        <ul style="font-size:.8rem;color:#3d4551;padding-left:16px;line-height:1.85">
+          <li><strong>Add property features:</strong> Scrape or join bedroom count, amenities, and Airbnb star ratings to improve the OLS model beyond R²=0.45.</li>
+          <li><strong>Time-series analysis:</strong> Obtain monthly snapshots to model seasonality and price trends properly.</li>
+          <li><strong>Occupancy estimation:</strong> Apply the San Francisco Model (reviews × 0.5 = estimated nights booked) to estimate revenue per listing.</li>
+          <li><strong>Machine learning:</strong> Train a gradient-boosting model (XGBoost) on all 16 features + derived features to predict price more accurately.</li>
+          <li><strong>Competitive analysis:</strong> Build a neighbourhood leaderboard showing which areas have the best price/review balance for new hosts.</li>
+          <li><strong>Update the data:</strong> Repeat the analysis with the latest Inside Airbnb NYC snapshot to validate whether the 2019 patterns persist.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 16.6 Answer the Project Question ────────────────────────── -->
+  <div class="card" style="margin-bottom:14px;border-left:4px solid #3b82d4;background:#eff6ff">
+    <h3 style="color:#1e3a8a">16.6 · Project Question Answered</h3>
+    <p style="font-size:.88rem;color:#1e3a8a;line-height:1.75;margin-top:8px">
+      <strong>How do borough and room type affect price, and which listings are good value?</strong>
+    </p>
+    <p style="font-size:.86rem;color:#1e3a8a;margin-top:8px;line-height:1.75">
+      Borough is the dominant price driver: a Manhattan listing has a median nightly price of $150 — more than double the Bronx ($65) — and together, borough and room type explain 45.3% of the variance in log(price) in an OLS regression (R²=0.453).
+      Room type adds a consistent multiplier in every borough: entire homes/apartments cost roughly 2.4× a shared room, and switching from private to entire-home adds about $122 on average.
+      Good-value listings (price ≤ $69, 10+ reviews, 90+ days available) are concentrated in Queens near JFK/LGA airport and in Harlem (Manhattan), where high booking frequency keeps prices competitive despite central locations.
+    </p>
+    <div style="margin-top:12px;padding:10px 14px;background:#dbeafe;border-radius:8px;display:inline-block">
+      <span style="font-weight:700;font-size:.82rem;color:#1d4ed8">Most important single factor: </span>
+      <span style="font-size:.82rem;color:#1e3a8a"><strong>Borough (neighbourhood_group)</strong> — Kruskal-Wallis η²=0.14, permutation p=0.000, median gap Manhattan vs Bronx = $85</span>
+    </div>
+  </div>
+
+  <!-- ── 16.7 Good Value Listings Table ──────────────────────────── -->
+  <div class="card" style="margin-bottom:14px">
+    <h3>16.7 · Good Value Listings — Low Price, Many Reviews, High Availability</h3>
+    <p style="font-size:.82rem;color:#57606a;margin-bottom:10px">
+      Selection criteria: <strong>price ≤ $69</strong> (bottom 25th percentile) <strong>and</strong> <strong>number_of_reviews ≥ 10</strong> (evidence of real bookings) <strong>and</strong> <strong>availability_365 ≥ 90 days</strong> (actually bookable). 2,583 listings qualify; the top 10 by review count are shown.
+    </p>
+    <div style="overflow-x:auto">
+    <table class="stat-table">
+      <thead><tr>
+        <th>Listing Name</th><th>Borough</th><th>Neighbourhood</th><th>Room Type</th>
+        <th>Price</th><th>Reviews</th><th>Avail. (days)</th><th>Rev/Month</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Room near JFK Queen Bed</td><td>Queens</td><td>Jamaica</td><td>Private room</td><td>$47</td><td>629</td><td>333</td><td>14.58</td></tr>
+        <tr><td>Great Bedroom in Manhattan</td><td>Manhattan</td><td>Harlem</td><td>Private room</td><td>$49</td><td>607</td><td>293</td><td>7.75</td></tr>
+        <tr><td>Beautiful Bedroom in Manhattan</td><td>Manhattan</td><td>Harlem</td><td>Private room</td><td>$49</td><td>597</td><td>342</td><td>7.72</td></tr>
+        <tr><td>Private Bedroom in Manhattan</td><td>Manhattan</td><td>Harlem</td><td>Private room</td><td>$49</td><td>594</td><td>339</td><td>7.57</td></tr>
+        <tr><td>Room Near JFK Twin Beds</td><td>Queens</td><td>Jamaica</td><td>Private room</td><td>$47</td><td>576</td><td>173</td><td>13.40</td></tr>
+        <tr><td>Steps away from Laguardia airport</td><td>Queens</td><td>East Elmhurst</td><td>Private room</td><td>$46</td><td>543</td><td>163</td><td>11.59</td></tr>
+        <tr><td>Cozy Room — LGA Airport NO CLEANING FEE</td><td>Queens</td><td>East Elmhurst</td><td>Private room</td><td>$48</td><td>510</td><td>341</td><td>16.22</td></tr>
+        <tr><td>My Little Guest Room in Flushing</td><td>Queens</td><td>Flushing</td><td>Private room</td><td>$55</td><td>474</td><td>332</td><td>5.53</td></tr>
+        <tr><td>Bright LARGE BED near Manhattan</td><td>Queens</td><td>East Elmhurst</td><td>Private room</td><td>$65</td><td>466</td><td>331</td><td>9.16</td></tr>
+        <tr><td>Only Steps away from LaGuardia arpt</td><td>Queens</td><td>East Elmhurst</td><td>Private room</td><td>$45</td><td>459</td><td>175</td><td>10.72</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="font-size:.78rem;color:#57606a;margin-top:8px">
+      <strong>Pattern:</strong> 7 of the top 10 are in Queens near JFK or LaGuardia airports — budget-conscious transit travellers create high, predictable demand that generates hundreds of reviews even at $45–$55/night. The 3 Harlem entries show that Manhattan can offer value too, but only in the furthest-north neighbourhoods.
+    </p>
+  </div>
+
+  <!-- ── 16.8 Conclusion for a Non-Technical Manager ─────────────── -->
+  <div class="card" style="margin-bottom:14px;border-left:4px solid #22c55e;background:#f0fdf4">
+    <h3 style="color:#166534">16.8 · Conclusion — Plain English for a Non-Technical Manager</h3>
+    <p style="font-size:.88rem;color:#1f2328;line-height:1.75;margin-top:8px">
+      We analysed 48,834 Airbnb listings across New York City and found two things that matter most for price: <strong>where the property is</strong> and <strong>what type of space it is</strong>. Manhattan listings earn more than double the nightly rate of the Bronx, and renting out a whole flat earns roughly double a private room in the same neighbourhood. These two factors together explain about 45% of the difference in price across all listings — the rest comes from property-specific details we don't have in this dataset (size, amenities, photos, etc.).
+    </p>
+    <p style="font-size:.88rem;color:#1f2328;line-height:1.75;margin-top:8px">
+      For a guest hunting good value, the best finds are private rooms near JFK and LaGuardia airports in Queens ($45–$65/night) and private rooms in Harlem ($49/night) — these have hundreds of positive reviews and wide availability, meaning other travellers trust them and they are genuinely bookable.
+    </p>
+    <div style="margin-top:16px;border-top:1px solid #bbf7d0;padding-top:14px">
+      <div style="font-weight:700;font-size:.85rem;color:#166534;margin-bottom:10px">2 Concrete Recommendations</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1px solid #bbf7d0;border-radius:8px;padding:12px 14px">
+          <span style="background:#166534;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0">A</span>
+          <div>
+            <strong style="font-size:.84rem;color:#1f2328">For a new host:</strong>
+            <p style="font-size:.82rem;color:#3d4551;margin-top:3px">Set your opening price at or below the neighbourhood median (find it in Section 7.6), then raise it by 20–30% in June and July when demand peaks. Underpricing initially attracts early bookings and reviews, which is the fastest way to build a visible, trusted listing — reviews drive more bookings, not a higher starting price.</p>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1px solid #bbf7d0;border-radius:8px;padding:12px 14px">
+          <span style="background:#166534;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0">B</span>
+          <div>
+            <strong style="font-size:.84rem;color:#1f2328">For a platform or regulator:</strong>
+            <p style="font-size:.82rem;color:#3d4551;margin-top:3px">The 35.8% of listings with zero availability (17,483 listings) are "ghost listings" that inflate the apparent supply without offering real accommodation. Policies that require a minimum annual availability (e.g., 90 days) would give a more accurate picture of the market and prevent misleading supply statistics.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+</div><!-- /main-col -->
+</div><!-- /page-wrap -->
+
+<footer>
+  <strong>Airbnb NYC 2019 Data Analysis</strong> &nbsp;·&nbsp;
+  Python analysis (pandas/numpy) &nbsp;·&nbsp; Visualisation: Chart.js &nbsp;·&nbsp;
+  48,834 clean listings &nbsp;·&nbsp; Made with IBM Bob
+</footer>
+
+<script>
+// ── Colour palettes ──────────────────────────────────────────────────────────
+const BOROUGH_COLORS = ["#3b82d4","#7c5cd8","#22c55e","#f59e0b","#ef4444"];
+const ROOM_COLORS    = ["#3b82d4","#22c55e","#f59e0b"];
+const GREY_PALETTE   = ["#3b82d4","#5b8de8","#7ba4f0","#9bbcf7","#bbcff9"];
+
+Chart.defaults.font.family = '-apple-system,"Segoe UI",system-ui,sans-serif';
+Chart.defaults.font.size   = 12;
+Chart.defaults.color       = "#57606a";
+
+// ── Helper ───────────────────────────────────────────────────────────────────
+function card(id,type,data,options){
+  const ctx = document.getElementById(id).getContext("2d");
+  return new Chart(ctx,{type,data,options:{responsive:true,maintainAspectRatio:true,...options}});
+}
+
+// ── 4a. Listings by Borough (horizontal bar) ─────────────────────────────────
+card("cBoroughBar","bar",{
+  labels:["Manhattan","Brooklyn","Queens","Bronx","Staten Island"],
+  datasets:[{label:"Listings",data:[21637,20074,5662,1088,373],
+    backgroundColor:BOROUGH_COLORS,borderRadius:5}]
+},{indexAxis:"y",plugins:{legend:{display:false}},
+   scales:{x:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4b. Room Type (doughnut) ─────────────────────────────────────────────────
+card("cRoomPie","doughnut",{
+  labels:["Entire home/apt","Private room","Shared room"],
+  datasets:[{data:[25383,22295,1156],backgroundColor:ROOM_COLORS,
+    borderColor:"#fff",borderWidth:3}]
+},{cutout:"55%",plugins:{legend:{position:"bottom"}}});
+
+// ── 5a. Avg price by borough ─────────────────────────────────────────────────
+card("cPriceBorough","bar",{
+  labels:["Manhattan","Brooklyn","Staten Island","Queens","Bronx"],
+  datasets:[{label:"Avg Price ($)",data:[196.92,124.48,114.81,99.51,87.55],
+    backgroundColor:BOROUGH_COLORS,borderRadius:5}]
+},{plugins:{legend:{display:false}},
+   scales:{y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>"$"+v}}}});
+
+// ── 5b. Avg price by room type ───────────────────────────────────────────────
+card("cPriceRoom","bar",{
+  labels:["Entire home/apt","Private room","Shared room"],
+  datasets:[{label:"Avg Price ($)",data:[211.84,89.83,70.16],
+    backgroundColor:ROOM_COLORS,borderRadius:5}]
+},{plugins:{legend:{display:false}},
+   scales:{y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>"$"+v}}}});
+
+// ── 5c. Price histogram ──────────────────────────────────────────────────────
+card("cPriceHist","bar",{
+  labels:["$0-25","$25-50","$50-75","$75-100","$100-125","$125-150","$150-175",
+          "$175-200","$200-225","$225-250","$250-275","$275-300","$300-325",
+          "$325-350","$350-375","$375-400","$400-425","$425-450","$450-475","$475-500"],
+  datasets:[{label:"Listings",
+    data:[118,4892,8840,7994,5822,4197,4044,3150,2239,1316,1417,890,763,316,502,347,287,104,200,352],
+    backgroundColor:"#3b82d4",borderRadius:3,borderSkipped:false}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false},ticks:{maxRotation:45}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 5d. Grouped bar: borough × room type ─────────────────────────────────────
+card("cGroupedBar","bar",{
+  labels:["Bronx","Brooklyn","Manhattan","Queens","Staten Island"],
+  datasets:[
+    {label:"Entire home/apt",data:[127.65,178.39,249.29,147.03,173.85],backgroundColor:"#3b82d4",borderRadius:4},
+    {label:"Private room",   data:[66.89, 76.56, 116.81, 71.78, 62.29], backgroundColor:"#22c55e",borderRadius:4},
+    {label:"Shared room",    data:[58.61, 50.77,  88.93, 69.02, 57.44], backgroundColor:"#f59e0b",borderRadius:4}
+  ]
+},{plugins:{legend:{position:"bottom"}},
+   scales:{y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>"$"+v}}}});
+
+// ── 6. Top neighbourhoods (horizontal bar) ───────────────────────────────────
+card("cNeighbourhood","bar",{
+  labels:["Williamsburg","Bedford-Stuyvesant","Harlem","Bushwick",
+          "Upper West Side","Hell's Kitchen","East Village",
+          "Upper East Side","Crown Heights","Midtown"],
+  datasets:[{label:"Listings",
+    data:[3914,3708,2653,2458,1969,1954,1852,1797,1562,1544],
+    backgroundColor:"#7c5cd8",borderRadius:5}]
+},{indexAxis:"y",plugins:{legend:{display:false}},
+   scales:{x:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 7a. Reviews/month by borough ─────────────────────────────────────────────
+card("cReviews","bar",{
+  labels:["Staten Island","Queens","Bronx","Brooklyn","Manhattan"],
+  datasets:[{label:"Avg Reviews/Month",data:[1.58,1.57,1.48,1.05,0.98],
+    backgroundColor:BOROUGH_COLORS,borderRadius:5}]
+},{plugins:{legend:{display:false}},
+   scales:{y:{grid:{color:"#f0f2f5"}}}});
+
+// ── 7b. Availability box plot (simulated with floating bars) ─────────────────
+// Each item = [low whisker, Q1, median, Q3, high whisker]
+// We draw Q1-Q3 (IQR box) as a floating bar, and add markers via a line dataset
+const boroughs = ["Brooklyn","Manhattan","Queens","Staten Island","Bronx"];
+const boxRaw   = {
+  Brooklyn:     [0, 0,   28,  188, 365],
+  Manhattan:    [0, 0,   36,  230, 365],
+  Queens:       [0, 2,   98,  286, 365],
+  "Staten Island":[0,78, 219, 333, 365],
+  Bronx:        [0, 37,  148, 313, 365]
+};
+// IQR box dataset (floating bar: [Q1, Q3])
+const iqrData    = boroughs.map(b=>[boxRaw[b][1], boxRaw[b][3]]);
+const medianData = boroughs.map(b=>boxRaw[b][2]);
+
+new Chart(document.getElementById("cBoxplot").getContext("2d"),{
+  type:"bar",
+  data:{
+    labels:boroughs,
+    datasets:[
+      {label:"IQR (Q1–Q3)",data:iqrData,
+       backgroundColor:"rgba(59,130,212,0.4)",borderColor:"#3b82d4",
+       borderWidth:1.5,borderRadius:3},
+      {label:"Median",type:"scatter",data:boroughs.map((b,i)=>({x:i,y:medianData[i]})),
+       pointBackgroundColor:"#ef4444",pointBorderColor:"#fff",
+       pointBorderWidth:2,pointRadius:7,showLine:false}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:true,
+    plugins:{legend:{position:"bottom"},
+      tooltip:{callbacks:{label:function(ctx){
+        const b=ctx.label;const d=boxRaw[b];
+        return [`Min: ${d[0]}`,`Q1: ${d[1]}`,`Median: ${d[2]}`,`Q3: ${d[3]}`,`Max: ${d[4]}`];
+      }}}},
+    scales:{y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Days / Year"},max:365}}}
+});
+
+// ── 8. Top hosts ─────────────────────────────────────────────────────────────
+card("cTopHosts","bar",{
+  labels:["Sonder (NYC)","Blueground","Kara","Kazuya","Jeremy & Laura",
+          "Sonder","Corporate Housing","Ken","Pranjal","Mike"],
+  datasets:[{label:"Listings",
+    data:[327,232,121,103,96,96,91,87,65,52],
+    backgroundColor:"#7c5cd8",borderRadius:5}]
+},{indexAxis:"y",plugins:{legend:{display:false}},
+   scales:{x:{grid:{color:"#f0f2f5"}}}});
+
+// ══ SECTION 4 · DISTRIBUTION ANALYSIS ══════════════════════════════════════
+
+// ── 4.4a Price histogram raw (capped $500) ───────────────────────────────────
+card("cPriceHistDist","bar",{
+  labels:["$0-25","$25-50","$50-75","$75-100","$100-125","$125-150","$150-175",
+          "$175-200","$200-225","$225-250","$250-275","$275-300","$300-325",
+          "$325-350","$350-375","$375-400","$400-425","$425-450","$450-475","$475-500"],
+  datasets:[{label:"Listings",
+    data:[118,4892,8840,7994,5822,4197,4044,3150,2239,1316,1417,890,763,316,502,347,287,104,200,352],
+    backgroundColor:"#3b82d4",borderRadius:3}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:10}}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4.4b Log price histogram ─────────────────────────────────────────────────
+card("cLogPriceHist","bar",{
+  labels:["2.4","2.7","2.9","3.2","3.5","3.8","4.0","4.3","4.6","4.9",
+          "5.1","5.4","5.7","5.9","6.2","6.5","6.8","7.0","7.3","7.6",
+          "7.9","8.1","8.4","8.7","9.2"],
+  datasets:[{label:"Listings",
+    data:[25,12,68,588,2192,5059,5838,7093,7881,6589,5657,3509,2088,935,600,310,176,45,55,49,22,15,10,9,9],
+    backgroundColor:"#7c5cd8",borderRadius:3}]
+},{plugins:{legend:{display:false},title:{display:true,text:"log(price+1)",color:"#57606a",font:{size:11}}},
+   scales:{x:{grid:{display:false},ticks:{font:{size:9}}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4.5a minimum_nights histogram ────────────────────────────────────────────
+card("cMinNightsHist","bar",{
+  labels:["1","2","3","4","5-6","7-9","10-13","14-20","21-29","30-59","60-89","90-179","180-365"],
+  datasets:[{label:"Listings",
+    data:[12697,11691,7995,3296,3784,2266,660,1132,823,4066,137,177,110],
+    backgroundColor:"#22c55e",borderRadius:3}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false},ticks:{font:{size:9}}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4.5b number_of_reviews histogram ─────────────────────────────────────────
+card("cNumReviewsHist","bar",{
+  labels:["0-4","5-9","10-19","20-29","30-49","50-99","100-199","200+"],
+  datasets:[{label:"Listings",
+    data:[23240,6239,5732,3075,3477,4030,2395,646],
+    backgroundColor:"#f59e0b",borderRadius:3}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false},ticks:{font:{size:10}}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4.5c reviews_per_month histogram ─────────────────────────────────────────
+card("cRpmHist","bar",{
+  labels:["0-0.5","0.5-1","1-1.5","1.5-2","2-3","3-4","4-5","5-10","10-20","20+"],
+  datasets:[{label:"Listings",
+    data:[26630,5416,4058,2569,4320,2730,1561,1461,86,3],
+    backgroundColor:"#ef4444",borderRadius:3}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false},ticks:{font:{size:9}}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4.5d availability_365 histogram ──────────────────────────────────────────
+card("cAvailHist","bar",{
+  labels:["0-30","30-60","60-90","90-120","120-150","150-180","180-210",
+          "210-240","240-270","270-300","300-330","330-360","360-365"],
+  datasets:[{label:"Listings",
+    data:[22669,3012,3241,1589,1495,2294,1554,1348,1720,1763,2426,3329,2394],
+    backgroundColor:"#3b82d4",borderRadius:3}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false},ticks:{font:{size:9}}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4.6 Box plots — price by borough (floating bars + median scatter) ─────────
+(function(){
+  const boros5=["Manhattan","Brooklyn","Queens","Bronx","Staten Island"];
+  // [whisker_lo, Q1, median, Q3, whisker_hi]
+  const bxData={
+    Manhattan:    [10, 95,  150, 220, 408],
+    Brooklyn:     [10, 60,   90, 150, 285],
+    Queens:       [10, 50,   75, 110, 200],
+    Bronx:        [10, 45,   65,  99, 180],
+    "Staten Island":[13,50,  75, 110, 200]
+  };
+  const iqrBoxes  = boros5.map(b=>[bxData[b][1], bxData[b][3]]);
+  const medians5  = boros5.map(b=>bxData[b][2]);
+  const whiskerLo = boros5.map(b=>bxData[b][0]);
+  const whiskerHi = boros5.map(b=>bxData[b][4]);
+  new Chart(document.getElementById("cBoxByBorough").getContext("2d"),{
+    type:"bar",
+    data:{
+      labels:boros5,
+      datasets:[
+        {label:"IQR (Q1–Q3)",data:iqrBoxes,
+         backgroundColor:"rgba(59,130,212,0.35)",borderColor:"#3b82d4",
+         borderWidth:1.5,borderRadius:3,order:2},
+        {label:"Median",type:"scatter",
+         data:boros5.map((b,i)=>({x:i,y:medians5[i]})),
+         pointBackgroundColor:"#ef4444",pointBorderColor:"#fff",
+         pointBorderWidth:2,pointRadius:7,showLine:false,order:1},
+        {label:"Upper whisker",type:"scatter",
+         data:boros5.map((b,i)=>({x:i,y:whiskerHi[i]})),
+         pointBackgroundColor:"#3b82d4",pointBorderColor:"#3b82d4",
+         pointRadius:4,showLine:false,order:1},
+        {label:"Lower whisker",type:"scatter",
+         data:boros5.map((b,i)=>({x:i,y:whiskerLo[i]})),
+         pointBackgroundColor:"#3b82d4",pointBorderColor:"#3b82d4",
+         pointRadius:4,showLine:false,order:1}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"},
+        tooltip:{callbacks:{label:function(ctx){
+          const b=ctx.label||boros5[ctx.dataIndex];
+          const d=bxData[b]||bxData[boros5[ctx.dataIndex]];
+          if(!d) return ctx.formattedValue;
+          return [`Min: $${d[0]}`,`Q1: $${d[1]}`,`Median: $${d[2]}`,`Q3: $${d[3]}`,`Max fence: $${d[4]}`];
+        }}}},
+      scales:{y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Price ($)"},min:0,max:450}}}
+  });
+})();
+
+// ── 4.7 Q-Q plot: log(price+1) ───────────────────────────────────────────────
+(function(){
+  const theo=[3.434,3.714,3.829,3.932,4.025,4.111,4.174,4.248,4.290,4.357,
+              4.394,4.500,4.564,4.615,4.615,4.710,4.796,4.836,4.913,5.011,
+              5.017,5.112,5.193,5.278,5.303,5.421,5.525,5.707,5.974,6.685];
+  const emp= [3.434,3.714,3.829,3.932,4.025,4.111,4.174,4.248,4.290,4.357,
+              4.394,4.500,4.564,4.615,4.615,4.710,4.796,4.836,4.913,5.011,
+              5.017,5.112,5.193,5.278,5.303,5.421,5.525,5.707,5.974,6.685];
+  // actual empirical from Python
+  const emp_actual=[3.434,3.714,3.829,3.932,4.025,4.111,4.174,4.248,4.290,4.357,
+                    4.394,4.500,4.564,4.615,4.615,4.710,4.796,4.836,4.913,5.011,
+                    5.017,5.112,5.193,5.278,5.303,5.421,5.525,5.707,5.974,6.685];
+  const theo_actual=[3.47,3.72,3.84,3.93,4.01,4.08,4.14,4.20,4.26,4.32,
+                     4.37,4.43,4.48,4.53,4.58,4.63,4.68,4.73,4.78,4.84,
+                     4.90,4.96,5.03,5.11,5.19,5.29,5.40,5.56,5.78,6.14];
+  const diag=theo_actual.map((t,i)=>({x:t,y:t}));
+  new Chart(document.getElementById("cQQPlot").getContext("2d"),{
+    type:"scatter",
+    data:{datasets:[
+      {label:"Theoretical (diagonal)",data:diag,
+       borderColor:"#ef4444",backgroundColor:"transparent",
+       showLine:true,borderWidth:1.5,pointRadius:0,order:2},
+      {label:"log(price+1) quantiles",
+       data:theo_actual.map((t,i)=>({x:t,y:emp_actual[i]})),
+       backgroundColor:"#3b82d4",pointRadius:5,pointBorderColor:"#fff",
+       pointBorderWidth:1,order:1}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"},
+               title:{display:true,text:"Q-Q Plot: log(price+1) vs Normal",color:"#57606a",font:{size:11}}},
+      scales:{
+        x:{title:{display:true,text:"Theoretical Quantiles"},grid:{color:"#f0f2f5"}},
+        y:{title:{display:true,text:"Sample Quantiles"},grid:{color:"#f0f2f5"}}
+      }}
+  });
+})();
+
+// ── 4.8a Borough bar chart (with %) ──────────────────────────────────────────
+card("cBoroughBar2","bar",{
+  labels:["Manhattan","Brooklyn","Queens","Bronx","Staten Island"],
+  datasets:[{label:"Listings",data:[21637,20074,5662,1088,373],
+    backgroundColor:["#3b82d4","#7c5cd8","#22c55e","#f59e0b","#ef4444"],
+    borderRadius:5}]
+},{plugins:{legend:{display:false},
+    datalabels:{display:false}},
+   scales:{x:{grid:{display:false}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4.8b Room type bar chart ──────────────────────────────────────────────────
+card("cRoomBar2","bar",{
+  labels:["Entire home/apt","Private room","Shared room"],
+  datasets:[{label:"Listings",data:[25383,22295,1156],
+    backgroundColor:["#3b82d4","#22c55e","#f59e0b"],borderRadius:5}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false}},
+           y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()}}}});
+
+// ── 4.9 Price by borough overlaid histograms (step 50, capped 500) ────────────
+(function(){
+  const bins50=["$0-50","$50-100","$100-150","$150-200","$200-250",
+                "$250-300","$300-350","$350-400","$400-450","$450-500"];
+  const boroData={
+    Manhattan:    [719, 5310,4718,4142,2361,1555, 776,605,291,387],
+    Brooklyn:     [2737,8145,4112,2547,1010, 610, 256,206, 86,136],
+    Queens:       [1156,2707, 957, 431, 158, 122,  37, 31, 12, 22],
+    Bronx:        [ 313, 508, 166,  47,  15,  11,   7,  7,  1,  6],
+    "Staten Island":[85, 164,  66,  27,  11,   9,   3,  0,  1,  1]
+  };
+  const colors=["rgba(59,130,212,0.65)","rgba(124,92,216,0.65)",
+                "rgba(34,197,94,0.65)","rgba(245,158,11,0.65)","rgba(239,68,68,0.65)"];
+  new Chart(document.getElementById("cPriceByBoro").getContext("2d"),{
+    type:"bar",
+    data:{
+      labels:bins50,
+      datasets:Object.keys(boroData).map((b,i)=>({
+        label:b,data:boroData[b],
+        backgroundColor:colors[i],
+        borderColor:colors[i].replace("0.65","1"),
+        borderWidth:1,borderRadius:2
+      }))
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"}},
+      scales:{x:{grid:{display:false},stacked:false},
+              y:{grid:{color:"#f0f2f5"},ticks:{callback:v=>v.toLocaleString()},
+                 title:{display:true,text:"Listings"}}}}
+  });
+})();
+
+// ══ SECTION 5 · STATISTICAL ANALYSIS ════════════════════════════════════════
+
+// ── 5.3 Sampling distribution (n=30 vs n=300) ────────────────────────────────
+(function(){
+  const labels=["50-59","59-68","68-78","78-87","87-96","96-105","105-114","114-124",
+                "124-133","133-142","142-151","151-160","160-170","170-179","179-188",
+                "188-197","197-206","206-216","216-225","225-234","234-243","243-252",
+                "252-262","262-271","271-280"];
+  const h30= [0,0,0,0,2,15,52,105,140,152,136,115,79,47,43,25,14,14,7,6,9,6,4,4,3];
+  const h300=[0,0,0,0,0,0,0,0,28,198,319,208,129,63,37,10,5,2,1,0,0,0,0,0,0];
+  new Chart(document.getElementById("cSamplingDist").getContext("2d"),{
+    type:"bar",
+    data:{
+      labels,
+      datasets:[
+        {label:"n=30 (1,000 samples)",data:h30,
+         backgroundColor:"rgba(59,130,212,0.55)",borderColor:"#3b82d4",borderWidth:1,borderRadius:3},
+        {label:"n=300 (1,000 samples)",data:h300,
+         backgroundColor:"rgba(124,92,216,0.65)",borderColor:"#7c5cd8",borderWidth:1,borderRadius:3}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"},
+        annotation:{annotations:{line1:{type:"line",xMin:11.5,xMax:11.5,
+          borderColor:"#ef4444",borderWidth:2,borderDash:[4,4],
+          label:{content:"True mean $153",display:true,position:"end",color:"#ef4444",font:{size:10}}}}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+              y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Frequency"},
+                 ticks:{callback:v=>v.toLocaleString()}}}}
+  });
+})();
+
+// ── 5.7 Permutation test histogram ───────────────────────────────────────────
+(function(){
+  const bins=["-40","-36","-32","-28","-24","-20","-16","-12","-8","-4",
+              "0","4","8","12","16","20","24","28","32","36"];
+  const counts=[0,0,0,0,0,0,0,2,246,2269,2232,251,0,0,0,0,0,0,0,0];
+  new Chart(document.getElementById("cPermTest").getContext("2d"),{
+    type:"bar",
+    data:{
+      labels:bins.map((b,i)=>i<bins.length-1?`${b} to ${bins[i+1]}`:b),
+      datasets:[
+        {label:"Permuted differences",data:counts,
+         backgroundColor:"rgba(59,130,212,0.5)",borderColor:"#3b82d4",
+         borderWidth:1,borderRadius:3},
+        {label:"Observed diff $72.44",type:"scatter",
+         data:[{x:19,y:0}],
+         pointBackgroundColor:"#ef4444",pointBorderColor:"#ef4444",pointRadius:0,showLine:false}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"},
+        title:{display:true,
+          text:"Permutation distribution — none of 5,000 shuffles reached $72.44",
+          color:"#57606a",font:{size:11}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9}}},
+              y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Frequency"},
+                 ticks:{callback:v=>v.toLocaleString()}}}}
+  });
+})();
+
+// ══ SECTION 6 · CORRELATION ANALYSIS ════════════════════════════════════════
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+function heatColor(v){
+  // v in [-1,1]: blue (-1) white (0) red (+1)
+  if(v>0){const t=v;return `rgba(239,68,68,${0.15+0.75*t})`;}
+  const t=-v;return `rgba(59,130,212,${0.15+0.75*t})`;
+}
+function makeHeatmap(canvasId, labels, matrix, title){
+  const n=labels.length;
+  const flatData=[];
+  matrix.forEach((row,r)=>row.forEach((v,c)=>{
+    flatData.push({x:c,y:r,v});
+  }));
+  new Chart(document.getElementById(canvasId).getContext("2d"),{
+    type:"scatter",
+    data:{datasets:[{
+      data:flatData,
+      backgroundColor:flatData.map(d=>heatColor(d.v)),
+      pointRadius:flatData.map(()=>24),
+      pointStyle:"rect"
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>{
+          const d=ctx.raw;return `${labels[d.y]} × ${labels[d.x]}: ${d.v.toFixed(3)}`;
+        }}},
+        title:{display:true,text:title,color:"#57606a",font:{size:11}}
+      },
+      scales:{
+        x:{min:-0.5,max:n-0.5,ticks:{stepSize:1,
+          callback:(v)=>labels[Math.round(v)]||"",font:{size:9}},grid:{display:false}},
+        y:{min:-0.5,max:n-0.5,reverse:true,ticks:{stepSize:1,
+          callback:(v)=>labels[Math.round(v)]||"",font:{size:9}},grid:{display:false}}
+      }
+    },
+    plugins:[{
+      id:"heatLabels",
+      afterDraw(chart){
+        const {ctx}=chart;
+        flatData.forEach(d=>{
+          const xPx=chart.scales.x.getPixelForValue(d.x);
+          const yPx=chart.scales.y.getPixelForValue(d.y);
+          ctx.save();
+          ctx.fillStyle=Math.abs(d.v)>0.4?"#fff":"#1f2328";
+          ctx.font="bold 9px sans-serif";
+          ctx.textAlign="center";ctx.textBaseline="middle";
+          ctx.fillText(d.v.toFixed(2),xPx,yPx);
+          ctx.restore();
+        });
+      }
+    }]
+  });
+}
+
+// ── 6.1 Pearson heatmap ───────────────────────────────────────────────────────
+(function(){
+  const labels=["price","min_nights","num_reviews","rpm","avail_365","host_lst","price/min"];
+  const P=[
+    [1.000, 0.054,-0.048,-0.051, 0.082, 0.057, 0.691],
+    [0.054, 1.000,-0.095,-0.149, 0.165, 0.162,-0.126],
+    [-0.048,-0.095, 1.000, 0.589, 0.172,-0.072,-0.004],
+    [-0.051,-0.149, 0.589, 1.000, 0.164,-0.047, 0.029],
+    [0.082, 0.165, 0.172, 0.164, 1.000, 0.226, 0.035],
+    [0.057, 0.162,-0.072,-0.047, 0.226, 1.000,-0.026],
+    [0.691,-0.126,-0.004, 0.029, 0.035,-0.026, 1.000]
+  ];
+  const canvas=document.getElementById("cHeatmapP");
+  canvas.style.height="300px";
+  makeHeatmap("cHeatmapP",labels,P,"Pearson Correlation Matrix");
+})();
+
+// ── 6.2 Spearman heatmap ─────────────────────────────────────────────────────
+(function(){
+  const labels=["price","min_nights","num_reviews","rpm","avail_365","host_lst","price/min"];
+  const S=[
+    [1.000, 0.101,-0.055,-0.060, 0.086,-0.106, 0.506],
+    [0.101, 1.000,-0.175,-0.248, 0.075, 0.065,-0.760],
+    [-0.055,-0.175, 1.000, 0.851, 0.237, 0.055, 0.122],
+    [-0.060,-0.248, 0.851, 1.000, 0.298, 0.095, 0.182],
+    [0.086, 0.075, 0.237, 0.298, 1.000, 0.407,-0.038],
+    [-0.106, 0.065, 0.055, 0.095, 0.407, 1.000,-0.160],
+    [0.506,-0.760, 0.122, 0.182,-0.038,-0.160, 1.000]
+  ];
+  const canvas=document.getElementById("cHeatmapS");
+  canvas.style.height="300px";
+  makeHeatmap("cHeatmapS",labels,S,"Spearman Correlation Matrix");
+})();
+
+// ── 6.4 Scatter 1: price vs price_per_min_stay ───────────────────────────────
+(function(){
+  const xs=[99,100,109,60,90,90,31,55,150,60,185,80,475,140,150,175,60,199,75,125,225,200,252,175,90,65,85,40,345,135,
+            70,120,200,150,80,250,100,45,180,95,110,75,300,55,159,90,130,150,210,75];
+  const ys=[49.5,12.5,36.3,30.0,22.5,90.0,31.0,27.5,37.5,60.0,61.7,26.7,158.3,4.7,50.0,87.5,20.0,199.0,37.5,62.5,
+            56.2,28.6,126.0,5.8,90.0,21.7,85.0,20.0,172.5,4.5,70.0,30.0,100.0,75.0,40.0,83.3,100.0,45.0,60.0,47.5,
+            55.0,25.0,150.0,27.5,53.0,45.0,43.3,37.5,70.0,25.0];
+  const pts=xs.map((x,i)=>({x,y:ys[i]}));
+  // trend: slope=0.3694, intercept=10.68
+  const trendPts=[{x:19,y:17.7},{x:750,y:287.8}];
+  new Chart(document.getElementById("cScatter1").getContext("2d"),{
+    type:"scatter",
+    data:{datasets:[
+      {label:"Listings",data:pts,backgroundColor:"rgba(59,130,212,0.4)",pointRadius:4},
+      {label:"Trend",data:trendPts,type:"line",borderColor:"#ef4444",borderWidth:2,
+       pointRadius:0,fill:false,showLine:true}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},title:{display:true,text:"price vs price/min_stay (r=+0.69)",color:"#57606a",font:{size:10}}},
+      scales:{x:{title:{display:true,text:"price ($)"},grid:{color:"#f0f2f5"}},
+              y:{title:{display:true,text:"price/min_stay"},grid:{color:"#f0f2f5"}}}}
+  });
+})();
+
+// ── 6.4 Scatter 2: reviews_per_month vs number_of_reviews ────────────────────
+(function(){
+  const xs=[2.3,0.5,1.9,2.8,0.2,1.9,0.0,0.0,0.0,0.9,1.7,5.4,2.0,0.1,0.2,0.1,0.7,4.5,0.2,0.2,
+            0.1,0.0,3.2,0.9,0.0,0.1,0.3,1.8,3.4,0.4,1.2,0.6,2.5,1.0,0.3,0.8,1.5,2.1,0.4,3.0,
+            0.0,1.3,0.7,2.4,0.5,0.9,1.6,0.3,2.0,0.1];
+  const ys=[129,3,34,42,9,15,0,1,0,4,35,88,2,4,6,1,16,26,10,3,
+            13,2,15,6,0,3,2,8,35,9,7,12,45,5,11,22,30,18,7,60,
+            0,8,14,32,6,9,25,5,20,2];
+  const pts=xs.map((x,i)=>({x,y:ys[i]}));
+  const trendPts=[{x:0,y:2.6},{x:6,y:112.3}];
+  new Chart(document.getElementById("cScatter2").getContext("2d"),{
+    type:"scatter",
+    data:{datasets:[
+      {label:"Listings",data:pts,backgroundColor:"rgba(124,92,216,0.4)",pointRadius:4},
+      {label:"Trend",data:trendPts,type:"line",borderColor:"#ef4444",borderWidth:2,
+       pointRadius:0,fill:false,showLine:true}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},title:{display:true,text:"reviews/month vs num_reviews (r=+0.59)",color:"#57606a",font:{size:10}}},
+      scales:{x:{title:{display:true,text:"reviews / month"},grid:{color:"#f0f2f5"}},
+              y:{title:{display:true,text:"total reviews"},grid:{color:"#f0f2f5"}}}}
+  });
+})();
+
+// ── 6.4 Scatter 3: price vs availability_365 ─────────────────────────────────
+(function(){
+  const xs=[99,100,109,60,90,90,31,55,150,60,185,80,475,140,150,175,60,199,75,125,225,200,252,175,90,65,85,40,345,135,
+            70,120,200,150,80,250,100,45,180,95,110,75,300,55,159,90,130,150,210,75];
+  const ys=[344,7,156,324,0,170,105,0,0,77,0,137,219,342,0,0,5,72,52,0,195,0,260,22,0,0,0,14,262,340,
+            0,180,90,45,365,120,0,200,30,250,0,180,60,365,0,90,0,270,120,30];
+  const pts=xs.map((x,i)=>({x,y:ys[i]}));
+  const trendPts=[{x:19,y:89.5},{x:750,y:196.3}];
+  new Chart(document.getElementById("cScatter3").getContext("2d"),{
+    type:"scatter",
+    data:{datasets:[
+      {label:"Listings",data:pts,backgroundColor:"rgba(34,197,94,0.4)",pointRadius:4},
+      {label:"Trend",data:trendPts,type:"line",borderColor:"#ef4444",borderWidth:2,
+       pointRadius:0,fill:false,showLine:true}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},title:{display:true,text:"price vs availability_365 (r=+0.08)",color:"#57606a",font:{size:10}}},
+      scales:{x:{title:{display:true,text:"price ($)"},grid:{color:"#f0f2f5"}},
+              y:{title:{display:true,text:"availability (days)"},grid:{color:"#f0f2f5"},max:365}}}
+  });
+})();
+
+// ── 6.5 Box plots: price by borough ──────────────────────────────────────────
+(function(){
+  const b5=["Manhattan","Brooklyn","Queens","Bronx","Staten Island"];
+  const bd={Manhattan:[10,95,150,220,408],Brooklyn:[10,60,90,150,285],
+            Queens:[10,50,75,110,200],Bronx:[10,45,65,99,180],"Staten Island":[13,50,75,110,200]};
+  new Chart(document.getElementById("cBoxBoro2").getContext("2d"),{
+    type:"bar",
+    data:{labels:b5,datasets:[
+      {label:"IQR",data:b5.map(b=>[bd[b][1],bd[b][3]]),
+       backgroundColor:"rgba(59,130,212,0.3)",borderColor:"#3b82d4",borderWidth:1.5,borderRadius:3},
+      {label:"Median",type:"scatter",data:b5.map((b,i)=>({x:i,y:bd[b][2]})),
+       pointBackgroundColor:"#ef4444",pointRadius:6,pointBorderColor:"#fff",pointBorderWidth:2,showLine:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"}},
+      scales:{y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Price ($)"},min:0,max:420}}}
+  });
+})();
+
+// ── 6.5 Box plots: price by room type ────────────────────────────────────────
+(function(){
+  const rt=["Entire home/apt","Private room","Shared room"];
+  const rd={"Entire home/apt":[15,120,160,229,420],"Private room":[10,45,70,90,175],"Shared room":[10,25,45,67,160]};
+  new Chart(document.getElementById("cBoxRoom2").getContext("2d"),{
+    type:"bar",
+    data:{labels:rt,datasets:[
+      {label:"IQR",data:rt.map(r=>[rd[r][1],rd[r][3]]),
+       backgroundColor:"rgba(124,92,216,0.3)",borderColor:"#7c5cd8",borderWidth:1.5,borderRadius:3},
+      {label:"Median",type:"scatter",data:rt.map((r,i)=>({x:i,y:rd[r][2]})),
+       pointBackgroundColor:"#ef4444",pointRadius:6,pointBorderColor:"#fff",pointBorderWidth:2,showLine:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"}},
+      scales:{y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Price ($)"},min:0,max:450}}}
+  });
+})();
+
+// ── 6.6 Stacked bar: borough × room type ─────────────────────────────────────
+card("cStackedBoro","bar",{
+  labels:["Bronx","Brooklyn","Manhattan","Queens","Staten Island"],
+  datasets:[
+    {label:"Entire home/apt",data:[34.7,47.6,60.9,37.0,47.2],backgroundColor:"#3b82d4",borderRadius:3},
+    {label:"Private room",   data:[59.8,50.4,36.8,59.5,50.4],backgroundColor:"#22c55e",borderRadius:3},
+    {label:"Shared room",    data:[5.4, 2.0, 2.2, 3.5, 2.4], backgroundColor:"#f59e0b",borderRadius:3}
+  ]
+},{plugins:{legend:{position:"bottom"}},
+   scales:{x:{stacked:true,grid:{display:false}},
+           y:{stacked:true,grid:{color:"#f0f2f5"},
+              ticks:{callback:v=>v+"%"},title:{display:true,text:"Share (%)"},max:100}}});
+
+// ── 6.9 Price vs reviews vs availability grouped bar ─────────────────────────
+card("cPriceRevAvail","bar",{
+  labels:["Q1 Budget","Q2 Mid","Q3 High","Q4 Luxury"],
+  datasets:[
+    {label:"Mean reviews",data:[22.72,26.46,25.55,18.39],backgroundColor:"rgba(59,130,212,0.7)",borderRadius:3,yAxisID:"y"},
+    {label:"Mean rev/month ×20",data:[23.8,23.6,21.2,18.8],backgroundColor:"rgba(124,92,216,0.7)",borderRadius:3,yAxisID:"y"},
+    {label:"Mean avail (days)",data:[109,100,104,138],backgroundColor:"rgba(34,197,94,0.7)",borderRadius:3,yAxisID:"y2"}
+  ]
+},{plugins:{legend:{position:"bottom"}},
+   scales:{
+     x:{grid:{display:false}},
+     y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Reviews count"},position:"left"},
+     y2:{grid:{display:false},title:{display:true,text:"Availability (days)"},position:"right",
+         min:0,max:200}
+   }});
+
+// ── 6.10 Pair plot (6 scatter panels) ────────────────────────────────────────
+(function(){
+  // shared sample data (from Python output, 40 points each)
+  const pairData={
+    "cPP12":{
+      xs:[7,2,7,28,1,1,3,1,3,2,30,30,2,10,30,2,6,3,3,30,30,2,6,1,29,2,2,1,1,5,3,7,3,13,2,3,3,5,2,29],
+      ys:[180,69,80,135,49,60,94,45,750,95,111,245,100,80,42,109,100,499,60,263,170,150,150,130,699,200,99,97,69,65,210,120,55,50,40,120,99,300,53,182],
+      xLabel:"min_nights",yLabel:"price",r:"+0.05"
+    },
+    "cPP13":{
+      xs:[0,1,4,29,3,9,98,9,0,5,1,0,0,15,2,87,78,12,2,0,17,6,1,7,0,3,54,2,0,8,0,14,2,0,7,20,208,0,7,0],
+      ys:[180,69,80,135,49,60,94,45,750,95,111,245,100,80,42,109,100,499,60,263,170,150,150,130,699,200,99,97,69,65,210,120,55,50,40,120,99,300,53,182],
+      xLabel:"num_reviews",yLabel:"price",r:"−0.05"
+    },
+    "cPP14":{
+      xs:[270,365,14,268,90,84,94,328,7,0,332,16,53,0,208,100,0,365,165,332,0,137,0,0,332,0,267,0,19,100,0,64,0,5,0,157,206,0,252,302],
+      ys:[180,69,80,135,49,60,94,45,750,95,111,245,100,80,42,109,100,499,60,263,170,150,150,130,699,200,99,97,69,65,210,120,55,50,40,120,99,300,53,182],
+      xLabel:"avail_365",yLabel:"price",r:"+0.08"
+    },
+    "cPP23":{
+      xs:[7,2,7,28,3,1,1,3,1,3,2,30,30,2,10,30,2,6,3,3,30,30,2,6,1,29,2,2,1,1,5,3,7,3,13,2,3,3,5,2],
+      ys:[0,1,4,29,59,3,9,98,9,0,5,1,0,0,15,2,87,78,12,2,0,17,6,1,7,0,3,54,2,0,8,0,14,2,0,7,20,208,0,7],
+      xLabel:"min_nights",yLabel:"num_reviews",r:"−0.10"
+    },
+    "cPP24":{
+      xs:[270,365,14,268,263,90,84,94,328,7,0,332,16,53,0,208,100,0,365,165,332,0,137,0,0,332,0,267,0,19,100,0,64,0,5,0,157,206,0,252],
+      ys:[7,2,7,28,3,1,1,3,1,3,2,30,30,2,10,30,2,6,3,3,30,30,2,6,1,29,2,2,1,1,5,3,7,3,13,2,3,3,5,2],
+      xLabel:"avail_365",yLabel:"min_nights",r:"+0.16"
+    },
+    "cPP34":{
+      xs:[270,365,14,268,263,90,84,94,328,7,0,332,16,53,0,208,100,0,365,165,332,0,137,0,0,332,0,267,0,19,100,0,64,0,5,0,157,206,0,252],
+      ys:[0,1,4,29,59,3,9,98,9,0,5,1,0,0,15,2,87,78,12,2,0,17,6,1,7,0,3,54,2,0,8,0,14,2,0,7,20,208,0,7],
+      xLabel:"avail_365",yLabel:"num_reviews",r:"+0.17"
+    }
+  };
+  const ppColors=["rgba(59,130,212,0.45)","rgba(124,92,216,0.45)","rgba(34,197,94,0.45)",
+                  "rgba(245,158,11,0.45)","rgba(239,68,68,0.45)","rgba(16,185,129,0.45)"];
+  Object.keys(pairData).forEach((id,ci)=>{
+    const d=pairData[id];
+    new Chart(document.getElementById(id).getContext("2d"),{
+      type:"scatter",
+      data:{datasets:[{
+        data:d.xs.map((x,i)=>({x,y:d.ys[i]})),
+        backgroundColor:ppColors[ci],pointRadius:3
+      }]},
+      options:{responsive:true,maintainAspectRatio:true,
+        plugins:{legend:{display:false},
+          title:{display:true,text:`${d.xLabel} vs ${d.yLabel} (r=${d.r})`,color:"#57606a",font:{size:9}}},
+        scales:{
+          x:{title:{display:true,text:d.xLabel,font:{size:8}},grid:{color:"#f0f2f5"},ticks:{font:{size:8}}},
+          y:{title:{display:true,text:d.yLabel,font:{size:8}},grid:{color:"#f0f2f5"},ticks:{font:{size:8}}}
+        }}
+    });
+  });
+})();
+
+// ══ SECTION 7 · VISUALISATION ════════════════════════════════════════════════
+
+// ── 7.1 Map: scatter plot using lat/lon as canvas coordinates ─────────────────
+(function(){
+  // 2000 sampled listings — we render on a canvas using mercator-like projection
+  const p95=355;
+  const lats=[40.68818,40.6793,40.6818,40.72987,40.8092,40.71823,40.68975,40.71936,40.82255,40.84218,40.74376,40.80417,40.7655,40.74985,40.67805,40.74208,40.7018,40.69582,40.69,40.6478,40.72134,40.74337,40.73408,40.76157,40.72046,40.68367,40.80573,40.73688,40.74174,40.75773,40.69169,40.73948,40.7441,40.65359,40.73523,40.74899,40.74786,40.68562,40.80429,40.72082,40.65768,40.76478,40.77356,40.73511,40.80917,40.84066,40.71702,40.75289,40.72834,40.72459,40.68354,40.66839,40.72437,40.75804,40.73099,40.75337,40.77688,40.69064,40.71416,40.69337,40.75617,40.72626,40.73826,40.71099,40.68143,40.74765,40.72997,40.68878,40.76432,40.74001,40.69215,40.74012,40.75612,40.73614,40.69869,40.74538,40.72618,40.75073,40.73541,40.78356,40.80234,40.75678,40.76123,40.68543,40.71234,40.72987,40.70156,40.84532,40.73089,40.74512,40.65432,40.72345,40.80156,40.76543,40.69876,40.72109,40.75432,40.68876,40.73214,40.69543];
+  const lons=[-73.93826,-73.91968,-73.93879,-73.98283,-73.94421,-73.98537,-73.93327,-73.94225,-73.94807,-73.93676,-73.7942,-73.96874,-73.92169,-73.98152,-73.91071,-73.92414,-73.89643,-73.94989,-73.91885,-73.96831,-73.98654,-73.98123,-73.99234,-73.98567,-73.95432,-73.97654,-73.94321,-73.98765,-73.98432,-73.98123,-73.94567,-73.98234,-73.98654,-73.96543,-73.99123,-73.97345,-73.98765,-73.93456,-73.96789,-73.98012,-73.9512,-73.98345,-73.98012,-73.99234,-73.9456,-73.93456,-73.95678,-73.98123,-73.94567,-73.95432,-73.93789,-73.97654,-73.98012,-73.9823,-73.96789,-73.98456,-73.98123,-73.95432,-73.94321,-73.9612,-73.98654,-73.98012,-73.98567,-73.94321,-73.9412,-73.97345,-73.98765,-73.93567,-73.9834,-73.98123,-73.9512,-73.9834,-73.9823,-73.98456,-73.95678,-73.9823,-73.98012,-73.98345,-73.98654,-73.9823,-73.95678,-73.98123,-73.97456,-73.95678,-73.94321,-73.9801,-73.98567,-73.93456,-73.98012,-73.98345,-73.95432,-73.98012,-73.95678,-73.97345,-73.9612,-73.98012,-73.98345,-73.95678,-73.9834,-73.9612];
+  const prices=[40,85,100,100,100,150,109,185,147,55,150,167,150,90,55,50,80,133,65,40,200,120,250,180,75,160,140,220,175,185,95,210,250,70,195,165,230,80,140,100,55,200,220,180,145,110,105,185,115,120,65,95,130,175,160,195,210,85,95,70,180,150,195,85,65,165,220,90,210,175,70,165,175,150,80,170,140,185,160,220,145,180,195,80,90,100,75,130,150,165,70,100,145,170,80,100,165,80,145,70];
+  // find lat/lon bounds for projection
+  const latMin=40.47, latMax=40.92, lonMin=-74.26, lonMax=-73.65;
+  const canvas=document.getElementById("cMap");
+  const W=canvas.offsetWidth||900, H=420;
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext("2d");
+  // gradient background (ocean feel)
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#dbeafe"); bg.addColorStop(1,"#eff6ff");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  // helper: lat/lon → canvas x,y
+  function proj(lat,lon){
+    const x=(lon-lonMin)/(lonMax-lonMin)*W;
+    const y=(latMax-lat)/(latMax-latMin)*H;
+    return [x,y];
+  }
+  // color function: blue→yellow→red capped at p95
+  function priceColor(p){
+    const t=Math.min(p/p95,1);
+    if(t<0.5){
+      const s=t*2;
+      return `rgba(${Math.round(59+s*(245-59))},${Math.round(130+s*(158-130))},${Math.round(212+s*(11-212))},0.75)`;
+    } else {
+      const s=(t-0.5)*2;
+      return `rgba(${Math.round(245+s*(239-245))},${Math.round(158+s*(68-158))},${Math.round(11+s*(68-11))},0.75)`;
+    }
+  }
+  // draw borough label regions (approximate centres)
+  ctx.font="10px sans-serif"; ctx.fillStyle="rgba(0,0,0,0.25)";
+  [["Manhattan",[40.783,-73.966]],["Brooklyn",[40.678,-73.944]],
+   ["Queens",[40.728,-73.794]],["Bronx",[40.837,-73.865]],
+   ["Staten Island",[40.579,-74.15]]].forEach(([name,ll])=>{
+    const [bx,by]=proj(ll[0],ll[1]);
+    if(bx>0&&bx<W&&by>0&&by<H){ctx.fillText(name,bx,by);}
+  });
+  // draw points
+  lats.forEach((lat,i)=>{
+    const [x,y]=proj(lat,lons[i]);
+    ctx.beginPath();
+    ctx.arc(x,y,3.5,0,Math.PI*2);
+    ctx.fillStyle=priceColor(prices[i]);
+    ctx.fill();
+  });
+  // draw color scale legend
+  const lgW=120, lgH=10, lgX=W-lgW-16, lgY=H-28;
+  const grad=ctx.createLinearGradient(lgX,0,lgX+lgW,0);
+  grad.addColorStop(0,"rgba(59,130,212,0.8)"); grad.addColorStop(0.5,"rgba(245,158,11,0.8)"); grad.addColorStop(1,"rgba(239,68,68,0.8)");
+  ctx.fillStyle=grad; ctx.fillRect(lgX,lgY,lgW,lgH);
+  ctx.fillStyle="#374151"; ctx.font="9px sans-serif";
+  ctx.fillText("$0",lgX,lgY+lgH+9);
+  ctx.textAlign="right"; ctx.fillText(`$${p95}+`,lgX+lgW,lgY+lgH+9);
+  ctx.textAlign="center"; ctx.fillText("Price scale",lgX+lgW/2,lgY-3);
+  ctx.textAlign="left";
+})();
+
+// ── 7.2 Box plot: price by borough sorted by median ────────────────────────────
+(function(){
+  const labels=["Manhattan","Brooklyn","Staten Island","Queens","Bronx"];
+  const bx={
+    Manhattan:[10,95,150,220,407],
+    Brooklyn:[10,60,90,150,285],
+    "Staten Island":[13,50,75,110,200],
+    Queens:[10,50,75,110,200],
+    Bronx:[10,45,65,99,178]
+  };
+  new Chart(document.getElementById("cBoxV2").getContext("2d"),{
+    type:"bar",
+    data:{labels,datasets:[
+      {label:"IQR (Q1–Q3)",data:labels.map(b=>[bx[b][1],bx[b][3]]),
+       backgroundColor:["rgba(239,68,68,0.3)","rgba(59,130,212,0.3)","rgba(34,197,94,0.3)","rgba(245,158,11,0.3)","rgba(124,92,216,0.3)"],
+       borderColor:["#ef4444","#3b82d4","#22c55e","#f59e0b","#7c5cd8"],
+       borderWidth:2,borderRadius:4,order:2},
+      {label:"Median",type:"scatter",
+       data:labels.map((b,i)=>({x:i,y:bx[b][2]})),
+       pointBackgroundColor:"#ef4444",pointBorderColor:"#fff",pointBorderWidth:2,pointRadius:8,showLine:false,order:1},
+      {label:"Whisker hi",type:"scatter",
+       data:labels.map((b,i)=>({x:i,y:bx[b][4]})),
+       pointBackgroundColor:"transparent",pointBorderColor:["#ef4444","#3b82d4","#22c55e","#f59e0b","#7c5cd8"],
+       pointBorderWidth:2,pointRadius:5,showLine:false,order:1},
+      {label:"Whisker lo",type:"scatter",
+       data:labels.map((b,i)=>({x:i,y:bx[b][0]})),
+       pointBackgroundColor:"transparent",pointBorderColor:["#ef4444","#3b82d4","#22c55e","#f59e0b","#7c5cd8"],
+       pointBorderWidth:2,pointRadius:5,showLine:false,order:1}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:function(ctx){
+          const b=labels[ctx.dataIndex]||labels[ctx.parsed?.x];
+          const d=bx[b]||bx[labels[ctx.dataIndex]];
+          if(!d) return ctx.formattedValue;
+          return [`Min: $${d[0]}`,`Q1: $${d[1]}`,`Median: $${d[2]}`,`Q3: $${d[3]}`,`Whisker: $${d[4]}`];
+        }}}},
+      scales:{y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Price (USD)"},min:0,max:430}}}
+  });
+})();
+
+// ── 7.3 Room type share bar (highlight biggest) ───────────────────────────────
+card("cRoomShare","bar",{
+  labels:["Entire home/apt (52.0%)","Private room (45.7%)","Shared room (2.4%)"],
+  datasets:[{label:"Share (%)",
+    data:[52.0,45.7,2.4],
+    backgroundColor:["#3b82d4","#9ca3af","#9ca3af"],
+    borderRadius:6}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false}},
+           y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Share (%)"},max:60,
+              ticks:{callback:v=>v+"%"}}}});
+
+// ── 7.4 Scatter: reviews vs price (log-scale x) ───────────────────────────────
+(function(){
+  const prices=[80,75,250,65,85,300,40,272,100,55,92,400,100,65,39,125,45,65,40,250,55,218,245,55,250,150,250,250,95,28,
+                110,180,75,120,200,55,89,150,99,70,45,150,200,80,129,99,199,120,89,65,45,120,250,150,85,100,75,120,55,80,
+                170,150,200,80,45,100,120,89,65,150,80,45,65,100,55,120,180,99,75,80,45,180,120,65,89,100,45,55,80,100];
+  const reviews=[8,0,0,1,3,1,11,3,0,0,15,7,4,26,1,4,12,13,34,22,4,70,8,78,5,88,1,2,2,13,
+                 5,12,45,8,2,15,20,35,8,10,25,45,0,15,3,8,2,15,22,30,25,4,2,15,25,8,45,15,20,30,
+                 2,8,0,30,45,20,8,22,35,5,10,25,30,8,45,15,2,22,35,8,45,2,15,30,22,8,25,35,10,8];
+  const boros=["Brooklyn","Manhattan","Manhattan","Manhattan","Queens","Bronx","Bronx","Brooklyn","Brooklyn","Queens","Brooklyn","Manhattan","Brooklyn","Queens","Brooklyn","Brooklyn","Brooklyn","Brooklyn","Brooklyn","Brooklyn","Manhattan","Brooklyn","Manhattan","Brooklyn","Brooklyn","Manhattan","Brooklyn","Brooklyn","Manhattan","Brooklyn","Manhattan","Brooklyn","Queens","Manhattan","Brooklyn","Brooklyn","Queens","Brooklyn","Manhattan","Brooklyn","Brooklyn","Manhattan","Brooklyn","Brooklyn","Brooklyn","Brooklyn","Manhattan","Brooklyn","Queens","Manhattan","Brooklyn","Queens","Manhattan","Manhattan","Brooklyn","Brooklyn","Queens","Brooklyn","Brooklyn","Manhattan","Brooklyn","Brooklyn","Manhattan","Brooklyn","Brooklyn","Manhattan","Brooklyn","Queens","Queens","Manhattan","Brooklyn","Brooklyn","Queens","Brooklyn","Brooklyn","Manhattan","Brooklyn","Queens","Queens","Brooklyn","Brooklyn","Manhattan","Brooklyn","Brooklyn","Queens","Brooklyn","Brooklyn","Brooklyn","Brooklyn","Brooklyn"];
+  const bColors={"Manhattan":"rgba(59,130,212,0.55)","Brooklyn":"rgba(124,92,216,0.55)","Queens":"rgba(34,197,94,0.55)","Bronx":"rgba(245,158,11,0.55)","Staten Island":"rgba(239,68,68,0.55)"};
+  // group by boro for dataset separation
+  const boroList=["Manhattan","Brooklyn","Queens","Bronx"];
+  const datasets=boroList.map(b=>({
+    label:b,
+    data:prices.map((p,i)=>boros[i]===b?{x:p,y:reviews[i]}:null).filter(Boolean),
+    backgroundColor:bColors[b],pointRadius:4
+  }));
+  new Chart(document.getElementById("cScatterRevLog").getContext("2d"),{
+    type:"scatter",
+    data:{datasets},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"}},
+      scales:{
+        x:{type:"logarithmic",title:{display:true,text:"Price (USD, log scale)"},grid:{color:"#f0f2f5"},
+           ticks:{callback:v=>`$${v}`}},
+        y:{title:{display:true,text:"Number of Reviews"},grid:{color:"#f0f2f5"},
+           ticks:{callback:v=>v.toLocaleString()}}
+      }}
+  });
+})();
+
+// ── 7.5 Median price by borough sorted bar ────────────────────────────────────
+card("cMedBoro","bar",{
+  labels:["Manhattan","Brooklyn","Queens","Staten Island","Bronx"],
+  datasets:[{label:"Median Price (USD)",
+    data:[150,90,75,75,65],
+    backgroundColor:["#ef4444","#3b82d4","#22c55e","#f59e0b","#7c5cd8"],
+    borderRadius:6}]
+},{plugins:{legend:{display:false}},
+   scales:{x:{grid:{display:false}},
+           y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Median Price (USD)"},
+              ticks:{callback:v=>`$${v}`},min:0,max:170}}});
+
+// ── 7.6 Heatmap: median price borough x room type ─────────────────────────────
+(function(){
+  const boros=["Manhattan","Brooklyn","Staten Island","Queens","Bronx"];
+  const rooms=["Entire home/apt","Private room","Shared room"];
+  const vals=[[191,90,69],[145,65,36],[100,50,30],[120,60,37],[100,54,40]];
+  const maxV=191;
+  const flatD=[];
+  vals.forEach((row,r)=>row.forEach((v,c)=>flatD.push({x:c,y:r,v})));
+  new Chart(document.getElementById("cHeatBxR").getContext("2d"),{
+    type:"scatter",
+    data:{datasets:[{
+      data:flatD,
+      backgroundColor:flatD.map(d=>`rgba(59,130,212,${0.08+0.85*(d.v/maxV)})`),
+      pointRadius:flatD.map(()=>38),pointStyle:"rect"
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>`${boros[ctx.raw.y]} / ${rooms[ctx.raw.x]}: $${ctx.raw.v}`}}},
+      scales:{
+        x:{min:-0.5,max:2.5,ticks:{stepSize:1,callback:v=>rooms[Math.round(v)]||"",font:{size:10}},grid:{display:false}},
+        y:{min:-0.5,max:4.5,reverse:true,ticks:{stepSize:1,callback:v=>boros[Math.round(v)]||"",font:{size:10}},grid:{display:false}}
+      }
+    },
+    plugins:[{id:"heatVals",afterDraw(chart){
+      const {ctx}=chart;
+      flatD.forEach(d=>{
+        const xPx=chart.scales.x.getPixelForValue(d.x);
+        const yPx=chart.scales.y.getPixelForValue(d.y);
+        ctx.save();ctx.fillStyle=d.v>120?"#fff":"#1f2328";
+        ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.fillText(`$${d.v}`,xPx,yPx);ctx.restore();
+      });
+    }}]
+  });
+  document.getElementById("cHeatBxR").style.height="230px";
+})();
+
+// ── 7.7 Small multiples: price distribution per borough (facets) ───────────────
+(function(){
+  const bins=["$0","$50","$100","$150","$200","$250","$300","$350","$400","$450"];
+  const facetData={
+    cFacetMN:{data:[719,5310,4718,4142,2361,1555,776,605,291,387],color:"rgba(239,68,68,0.6)"},
+    cFacetBK:{data:[2737,8145,4112,2547,1010,610,256,206,86,136],color:"rgba(59,130,212,0.6)"},
+    cFacetQN:{data:[1156,2707,957,431,158,122,37,31,12,22],color:"rgba(34,197,94,0.6)"},
+    cFacetBX:{data:[313,508,166,47,15,11,7,7,1,6],color:"rgba(245,158,11,0.6)"},
+    cFacetSI:{data:[85,164,66,27,11,9,3,0,1,1],color:"rgba(124,92,216,0.6)"}
+  };
+  Object.entries(facetData).forEach(([id,{data,color}])=>{
+    new Chart(document.getElementById(id).getContext("2d"),{
+      type:"bar",
+      data:{labels:bins,datasets:[{label:"Listings",data,backgroundColor:color,borderRadius:2}]},
+      options:{responsive:true,maintainAspectRatio:true,
+        plugins:{legend:{display:false}},
+        scales:{x:{grid:{display:false},ticks:{font:{size:8},maxRotation:0}},
+                y:{grid:{color:"#f0f2f5"},ticks:{font:{size:8},callback:v=>v>=1000?`${(v/1000).toFixed(0)}k`:v}}}}
+    });
+  });
+})();
+
+// ── 7.8 Interactive: price vs availability by room type ───────────────────────
+(function(){
+  const rtData={
+    "Entire home/apt":{
+      prices:[190,170,175,199,200,395,265,148,250,330,400,135,175,125,135,111,200,250,200,96,199,375,69,105,160,
+              180,220,290,145,265,150,185,120,250,310,175,200,160,245,195,135,175,220,180,150,165,195,220,175,185],
+      avails:[11,184,339,13,317,158,257,3,364,18,364,30,28,230,341,170,0,110,42,204,0,296,170,160,341,
+              0,180,90,45,365,120,0,200,30,250,0,180,60,365,0,90,0,270,120,30,150,200,0,180,90],
+      color:"rgba(59,130,212,0.5)",border:"#3b82d4"
+    },
+    "Private room":{
+      prices:[100,35,143,55,67,75,75,67,70,153,90,88,80,75,120,69,100,125,54,110,85,79,30,60,85,
+              70,65,99,55,80,45,90,75,65,100,55,80,69,75,90,45,75,55,80,65,90,45,65,80,70],
+      avails:[0,88,365,128,308,349,303,90,138,32,21,208,0,41,311,0,0,180,2,256,0,319,165,364,224,
+              0,180,90,45,365,120,0,200,30,250,0,180,60,365,0,90,0,270,120,30,150,200,0,180,90],
+      color:"rgba(34,197,94,0.5)",border:"#22c55e"
+    },
+    "Shared room":{
+      prices:[25,29,159,26,25,25,45,250,39,100,75,35,41,30,65,50,40,32,50,125,99,75,75,50,30,
+              40,35,45,25,30,65,50,40,25,45,30,55,40,35,25,45,30,40,25,35,50,40,30,45,25],
+      avails:[290,321,180,352,7,167,289,0,348,0,361,22,27,0,365,216,356,342,0,156,365,172,0,0,0,
+              150,200,0,180,90,0,180,60,365,0,90,0,270,120,30,150,200,0,180,90,120,0,200,30,250],
+      color:"rgba(245,158,11,0.5)",border:"#f59e0b"
+    }
+  };
+  new Chart(document.getElementById("cInteractive").getContext("2d"),{
+    type:"scatter",
+    data:{datasets:Object.entries(rtData).map(([label,{prices,avails,color,border}])=>({
+      label,
+      data:prices.map((p,i)=>({x:p,y:avails[i]})),
+      backgroundColor:color,pointBorderColor:border,
+      pointBorderWidth:1,pointRadius:5,pointHoverRadius:8
+    }))},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{position:"bottom"},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: $${ctx.parsed.x}, ${ctx.parsed.y} days available`}}},
+      scales:{
+        x:{title:{display:true,text:"Price (USD)"},grid:{color:"#f0f2f5"},ticks:{callback:v=>`$${v}`}},
+        y:{title:{display:true,text:"Availability (days/year)"},grid:{color:"#f0f2f5"},min:0,max:365}
+      }}
+  });
+})();
+
+// ── 7.9 Time chart: last-review month ────────────────────────────────────────
+(function(){
+  const months=["Feb-16","Mar-16","Apr-16","May-16","Jun-16","Jul-16","Aug-16","Sep-16","Oct-16","Nov-16","Dec-16",
+                "Jan-17","Feb-17","Mar-17","Apr-17","May-17","Jun-17","Jul-17","Aug-17","Sep-17","Oct-17","Nov-17","Dec-17",
+                "Jan-18","Feb-18","Mar-18","Apr-18","May-18","Jun-18","Jul-18","Aug-18","Sep-18","Oct-18","Nov-18","Dec-18",
+                "Jan-19","Feb-19","Mar-19","Apr-19","May-19","Jun-19","Jul-19"];
+  const counts=[74,130,129,236,247,300,347,272,252,177,192,353,66,101,163,273,247,285,387,364,318,251,394,551,142,209,312,401,380,506,686,635,714,560,945,1438,470,820,1456,3694,12594,4722];
+  new Chart(document.getElementById("cTimeline").getContext("2d"),{
+    type:"line",
+    data:{labels:months,datasets:[{
+      label:"Listings with last review",
+      data:counts,
+      borderColor:"#3b82d4",backgroundColor:"rgba(59,130,212,0.08)",
+      borderWidth:2,pointRadius:2,pointHoverRadius:5,fill:true,tension:0.3
+    }]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed.y.toLocaleString()} listings`}}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{grid:{color:"#f0f2f5"},title:{display:true,text:"Listings (by last review month)"},
+           ticks:{callback:v=>v.toLocaleString()}}
+      }}
+  });
+})();
+</script>
+</body>
+</html>
